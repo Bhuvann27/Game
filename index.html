@@ -390,7 +390,7 @@ const $=s=>document.querySelector(s);
 let MS=false,HS=null,MA={};
 // name, colour, text colour on it
 const ACC=[['Paddle red','#E8503A','#fff'],['Court blue','#3B6FB6','#fff'],['Lime','#BDF23D','#12305C'],['Teal','#2F7F7C','#fff'],['Sun','#FFC93C','#3a2a00'],['Orange','#F59A2E','#2a1500'],['Navy','#1E3A68','#fff'],['Cream','#F4ECDD','#12305C']];
-const THEMES=['Court','Clay','Dusk'],PAIRS=[[0,1],[6,4],[5,7]];
+const THEMES=['Dusk','Clay','Court'],PAIRS=[[5,7],[6,4],[0,1]];
 $('#art').innerHTML=`<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tab2)"/><stop offset="1" style="stop-color:var(--tab)"/></linearGradient><filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>
 <g id="pd"><rect x="-6" y="30" width="12" height="48" rx="4"/><circle r="38"/></g></defs>
 <g transform="rotate(-5 200 400)"><rect x="46" y="90" width="308" height="620" rx="10" style="fill:url(#tg)"/><rect x="60" y="104" width="280" height="592" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/><line x1="200" y1="104" x2="200" y2="696" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
