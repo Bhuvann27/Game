@@ -427,8 +427,8 @@ function morph(a,b){const A=[...a.childNodes],B=[...b.childNodes];
  while(a.childNodes.length>B.length)a.removeChild(a.lastChild)}
 function paint(el,h){const t=document.createElement('template');t.innerHTML=h;morph(el,t.content)}
 
-let P={mode:'singles',bo:3,T:11,pool:['Aarav','Diya','Kabir','Meera'],slots:['Aarav','Meera','Diya','Kabir'],th:[0,1],first:0,top:0,sv:'',rv:'',bg:0,man:false,view:'setup',snd:true,pl:{},fmt:'ko'},M=null,TR=null,F={},armEnd=false,JT='';
-try{const s=JSON.parse(localStorage.getItem('rally.v1'));if(s&&s.pool)P=Object.assign(P,s,{view:'setup'});P.th=P.th.map(x=>x%8);if(P.th[0]==P.th[1])P.th=[0,1]}catch(e){}
+let P={mode:'singles',bo:3,T:11,pool:['Bhuvan','Guna','Mahesh','Kushal','MK','Shree Hari','Skanda','Shivanand','Bhargav','Shushruth'],slots:['Bhuvan','Shree Hari','Guna','Mahesh'],th:[0,1],first:0,top:0,sv:'',rv:'',bg:0,man:false,view:'setup',snd:true,pl:{},fmt:'ko'},M=null,TR=null,F={},armEnd=false,JT='';
+try{const s=JSON.parse(localStorage.getItem('rally.v1'));if(s&&s.pool)P=Object.assign(P,s,{view:'setup'});if(P.pool.length===4&&['Aarav','Diya','Kabir','Meera'].every((n,i)=>P.pool[i]===n)){P.pool=['Bhuvan','Guna','Mahesh','Kushal','MK','Shree Hari','Skanda','Shivanand','Bhargav','Shushruth'];P.slots=['Bhuvan','Shree Hari','Guna','Mahesh'];P.man=false;P.pl={};}P.th=P.th.map(x=>x%8);if(P.th[0]==P.th[1])P.th=[0,1]}catch(e){}
 P.snd=P.snd!==false;P.top=P.top||0;P.bg=(P.bg||0)%3;P.th=PAIRS[P.bg];
 const save=()=>{try{localStorage.setItem('rally.v1',JSON.stringify(P))}catch(e){}};
 const col=t=>ACC[P.th[t]][1],ink=t=>ACC[P.th[t]][2],need=()=>(P.bo+1)/2,tp=t=>P.mode=='singles'?[P.slots[2*t]]:[P.slots[2*t],P.slots[2*t+1]],tn=t=>tp(t).filter(Boolean).join(' – ')||'—';
