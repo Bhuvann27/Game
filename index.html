@@ -451,7 +451,7 @@ const W=['zero','one','two','three','four','five','six','seven','eight','nine','
 function callScore(){const s=srv(),a=M.cur[s.s[0]],b=M.cur[1-s.s[0]];return a==b?(a>=P.T-1&&a>0?'Deuce':wd(a)+' all'):wd(a)+', '+wd(b)}
 const gl=t=>M.w[t]>M.w[1-t]?`${tn(t)} leads ${M.w[t]} games to ${M.w[1-t]}`:M.w[t]<M.w[1-t]?`${tn(1-t)} leads ${M.w[1-t]} games to ${M.w[t]}`:`Games level at ${M.w[t]} all`;
 const rn=n=>n==1?'Final':n==2?'Semi-finals':n==4?'Quarter-finals':'Round of '+n*2,en=e=>e?esc(e.p.join(' – ')):'Bye';
-function V(){const root=$('#app');root.className=P.view=='match'?'m':'';document.documentElement.classList.toggle('mt',P.view=='match');if(P.view!='match')exitFS();const app={set innerHTML(h){paint(root,h)}};scene();document.documentElement.dataset.th=P.bg;
+function V(){const root=$('#app');root.className=P.view=='match'?'m':'';document.documentElement.classList.toggle('mt',P.view=='match');if(P.view!='match')exitFS();const app={set innerHTML(h){paint(root,h)}};scene();document.documentElement.dataset.th=[2,1,0][P.bg];
  if(P.view=='bracket')bracket(app);else if(P.view=='match')match(app);else setup(app);JT=''}
 const ini=t=>{const p=tp(t).filter(Boolean);return(P.mode=='singles'?(p[0]||'?').slice(0,2):p.map(x=>x[0]).join('')).toUpperCase()};
 let PP=null;
@@ -474,7 +474,7 @@ function match(app){const s=srv(),d=P.mode=='doubles',fin=M.w[0]==need()-1&&M.w[
  app.innerHTML=hd(M.done?'Match over':fin?'Final game':'Game '+M.gi,(d?'Doubles':'Singles')+' · best of '+P.bo+' · to '+P.T,`<span class="chipS g">${M.w[a]} – ${M.w[b]}</span>`)+`<div class="tt${d?' dc':''}"><i class="nt"></i>${d?'<i class="hl"></i>':''}${half(a)}${half(b)}${chips}<div class="gp g">${inn(a)}<button class="swb" data-a="swap" aria-label="Swap sides">${ic('swap')}</button>${inn(b)}</div></div><div class="mdk g"><button class="mb" data-a="undo">${ic('undo')}<span>Undo</span></button><button class="mb" data-a="score">${ic('vol')}<span>Score</span></button><button class="mb${armEnd?' arm':''}" data-a="end">${ic('x')}<span>${armEnd?'Tap again':'End'}</span></button></div>`;glide(d,pos)}
 function TB(){const n=P.pool.length,d=P.mode=='doubles',e=d?n>>1:n,r=Math.ceil(Math.log2(e));return`<div class="g lst"><div class="t1" style="font-size:22px">Tournament mode</div><div class="t2" style="line-height:1.45;margin:0">${n} players: a knockout with ${e} ${d?'teams':'players'} and ${r} round${r>1?'s':''} to the final.${d?' Partners are drawn at random.':''} Byes are added if the numbers are uneven. Winners of neighbouring matches meet in the next round, and every match gets its own toss.</div></div>`}
 
-const TC=[['#B8C9DF','#3E6EA8'],['#EBAA90','#B4543B'],['#E98C61','#2A6361']];
+const TC=[['#E98C61','#2A6361'],['#EBAA90','#B4543B'],['#B8C9DF','#3E6EA8']];
 const HERO=`<svg viewBox="0 0 260 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="hg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--tab2)"/><stop offset="1" style="stop-color:var(--tab)"/></linearGradient><filter id="hb1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter><filter id="hb2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter></defs>
 <circle class="hg" cx="40" cy="30" r="46" style="fill:var(--lime)" opacity=".55" filter="url(#hb2)"/><circle class="hg" cx="226" cy="124" r="52" style="fill:var(--pad)" opacity=".5" filter="url(#hb2)"/>
 <rect x="38" y="26" width="184" height="104" rx="12" fill="#0a2450" opacity=".28" filter="url(#hb1)" transform="translate(0 8)"/>
