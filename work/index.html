@@ -220,7 +220,7 @@
             </div>
 
             <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900">
-              <strong>Printer settings (Canon G3012):</strong> paper A4, portrait, plain/photo paper as loaded, scale 100%, Margins: None, and untick “Headers and footers”. Each page is a full A4 image (portrait) with 4 pieces already placed inside the printer’s safe area (4 mm top and sides, 10 mm bottom, 4 mm gaps), so nothing is cut off. Strips print sideways: 67.75 × 202 mm each, 4 stacked. Make 3 horizontal cuts, then turn each strip 90° to read it upright. Portraits are 99 × 139.5 mm, 2 × 2. Set printer copies to 1 because the copy counts are already placed on the pages.
+              <strong>Printer settings (Canon G3012):</strong> paper A4, portrait, plain/photo paper as loaded, scale 100%, Margins: None, and untick “Headers and footers”. Each page is a full A4 image (portrait) with 4 pieces centred inside the printer’s safe area (equal 7 mm margin on all four edges, 4 mm gaps), so nothing is cut off. Strips print sideways: 196 × 67.75 mm each, 4 stacked. Make 3 horizontal cuts, then turn each strip 90° to read it upright. Portraits are 96 × 139.5 mm, 2 × 2. Set printer copies to 1 because the copy counts are already placed on the pages.
             </div>
 
             <!-- Continuous Print & Multi-Page PDF Export -->
@@ -594,11 +594,13 @@
     // =========================================================================
     // MULTI-PAGE A4 PRINT QUEUE LOGIC (4 pieces per A4 page)
     // All numbers in millimetres. Canon G3012 bordered-print safe area:
-    //   4 mm top, 4 mm left/right, 4 mm gaps between pieces, 10 mm bottom.
-    //   strips : 4 stacked (printed sideways), each 67.75 x 202 mm; cut 3 horizontal lines, turn each strip 90 degrees
-    //   photos : 2 x 2,    each 99 x 139.5 mm
+    //   Equal 7 mm margin on all four edges (left = right = top = bottom), 4 mm gaps between pieces.
+    //   The whole group is centred on the page. Artwork is stretched <= ~3% to fill each slot exactly.
+    //   strips : 4 stacked (printed sideways), each 196 x 67.75 mm; cut 3 horizontal lines, turn each strip 90 degrees
+    //   photos : 2 x 2,    each 96 x 139.5 mm
+    //   shiftX / shiftY (mm): optional printer calibration nudge (+X = right, +Y = down). Keep 0 unless the printed group is off-centre.
     // =========================================================================
-    const SHEET = { w: 210, h: 297, side: 4, top: 4, bottom: 10, gap: 4, printDpi: 600 };
+    const SHEET = { w: 210, h: 297, side: 7, top: 7, bottom: 7, gap: 4, shiftX: 0, shiftY: 0, printDpi: 600 };
 
     function sheetSlotRects(mode) {
       const S = SHEET;
@@ -606,18 +608,18 @@
       const uh = S.h - S.top - S.bottom;
       if (mode === 'photos') {
         const w = (uw - S.gap) / 2, h = (uh - S.gap) / 2;
-        return [0, 1, 2, 3].map(i => ({ x: S.side + (i % 2) * (w + S.gap), y: S.top + Math.floor(i / 2) * (h + S.gap), w, h }));
+        return [0, 1, 2, 3].map(i => ({ x: S.side + S.shiftX + (i % 2) * (w + S.gap), y: S.top + S.shiftY + Math.floor(i / 2) * (h + S.gap), w, h }));
       }
-      // strips lie sideways: 202 mm long (across the sheet), 67.75 mm wide, 4 stacked, drawn rotated 90 degrees
+      // strips lie sideways: 196 mm long (across the sheet), 67.75 mm wide, 4 stacked, drawn rotated 90 degrees
       const bw = (uh - 3 * S.gap) / 4;
-      return [0, 1, 2, 3].map(i => ({ x: S.side, y: S.top + i * (bw + S.gap), w: uw, h: bw, rot: true }));
+      return [0, 1, 2, 3].map(i => ({ x: S.side + S.shiftX, y: S.top + S.shiftY + i * (bw + S.gap), w: uw, h: bw, rot: true }));
     }
 
     function modeForFormat(format) { return format === '4x6' ? 'photos' : 'strips'; }
     function newPage(mode = 'strips') {
       return { id: 'pg_' + Math.random().toString(36).slice(2, 7), mode, slots: [null, null, null, null] };
     }
-    function modeWord(mode) { return mode === 'photos' ? 'portraits (99 × 139.5 mm)' : 'strips (67.75 × 202 mm)'; }
+    function modeWord(mode) { return mode === 'photos' ? 'portraits (96 × 139.5 mm)' : 'strips (196 × 67.75 mm)'; }
 
     function makeSlotRef(order, design) {
       return {
@@ -715,7 +717,7 @@
         const sw = r.rot ? h : w, sh = r.rot ? w : h; // slot size in the artwork's own (upright) orientation
         const ia = ref.img.width / ref.img.height;
         let dw, dh;
-        if (Math.abs(ia / (sw / sh) - 1) < 0.02) { dw = sw; dh = sh; } // exact fill (new A4 designs)
+        if (Math.abs(ia / (sw / sh) - 1) < 0.05) { dw = sw; dh = sh; } // exact fill (A4 designs, <=5% ratio tweak so margins stay equal)
         else { const sc = Math.min(sw / ref.img.width, sh / ref.img.height); dw = ref.img.width * sc; dh = ref.img.height * sc; }
         ctx.save();
         ctx.translate(x + w / 2, y + h / 2);
@@ -787,7 +789,7 @@
                       }
                       <div class="min-w-0">
                         <div class="text-xs font-bold text-[#1D1D1F] truncate">${d.fileName}</div>
-                        <div class="text-[11px] text-[#6E6E73]">${d.format === '4x6' ? '99 × 139.5 mm' : '67.75 × 202 mm'} · ${d.themeName}</div>
+                        <div class="text-[11px] text-[#6E6E73]">${d.format === '4x6' ? '96 × 139.5 mm' : '196 × 67.75 mm'} · ${d.themeName}</div>
                         <div class="text-[11px] font-semibold text-[#0071E3] mt-0.5">Requested: ${d.requestedCopies} ${d.requestedCopies === 1 ? 'copy' : 'copies'}</div>
                       </div>
                     </div>
@@ -940,7 +942,7 @@
       const empty = !isPageNonEmpty(activePage);
       slotBox.innerHTML = `
         <div class="flex items-center justify-between gap-2 text-[11px]">
-          <div class="font-bold uppercase text-[#0071E3]">Page ${state.activePageIdx + 1} · A4 · 4 × ${word}${word === 'Strip' ? 's' : 's'} · ${activePage.mode === 'photos' ? '99 × 139.5 mm' : '67.75 × 202 mm'}</div>
+          <div class="font-bold uppercase text-[#0071E3]">Page ${state.activePageIdx + 1} · A4 · 4 × ${word}${word === 'Strip' ? 's' : 's'} · ${activePage.mode === 'photos' ? '96 × 139.5 mm' : '196 × 67.75 mm'}</div>
           ${empty ? `<div class="flex gap-1">
             <button type="button" data-set-mode="strips" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${activePage.mode === 'strips' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#1D1D1F]'}">Strips</button>
             <button type="button" data-set-mode="photos" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${activePage.mode === 'photos' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#1D1D1F]'}">Portraits</button>
