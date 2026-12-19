@@ -24,6 +24,7 @@ alter table public.aaroha_orders enable row level security;
 grant usage on schema public to anon, authenticated;
 grant usage, select on sequence public.aaroha_order_seq to anon, authenticated;
 grant execute on function public.get_next_order_id() to anon, authenticated;
+revoke all on table public.aaroha_orders from anon, public;
 grant insert on public.aaroha_orders to anon;
 grant select, update on public.aaroha_orders to authenticated;
 
