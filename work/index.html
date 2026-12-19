@@ -112,18 +112,11 @@
           <p class="text-xs text-[#6E6E73]">Decrypt WhatsApp <code>.txt</code> orders, verify payment, and batch-print multi-page 4 × 6 sheets.</p>
         </div>
 
-        <div class="space-y-2 text-left">
-          <label class="block text-[11px] font-semibold text-[#6E6E73]">Operator email</label>
-          <input id="operatorEmailInput" type="email" autocomplete="username" value="anise.operations@gmail.com" class="w-full rounded-xl bg-white border border-black/10 px-3.5 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
-          <label class="block text-[11px] font-semibold text-[#6E6E73] pt-1">Operator password</label>
-          <input id="operatorPasswordInput" type="password" autocomplete="current-password" placeholder="Enter operator password" class="w-full rounded-xl bg-white border border-black/10 px-3.5 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
-          <button id="operatorLoginBtn" type="button" class="btn-secondary w-full py-2.5 text-xs">Sign in securely</button>
+        <div class="rounded-2xl bg-[#0071E3]/[0.07] border border-[#0071E3]/10 p-4 text-left">
+          <p class="text-sm font-semibold text-[#1D1D1F]">Temporary preview access</p>
+          <p class="text-xs text-[#6E6E73] mt-1">Sign-in is disabled for now. This opens the workstation interface in preview mode. Live orders remain protected until operator authentication is enabled.</p>
         </div>
-        <form id="unlockForm" class="space-y-3 pt-2">
-          <input id="passcodeInput" type="password" value="AAROHA-26-MIMS" placeholder="Station passcode" class="w-full rounded-2xl bg-white border border-black/10 px-4 py-3 text-sm text-center font-medium tracking-wider focus:outline-none focus:border-[#0071E3]" />
-          <button type="submit" class="btn-primary w-full py-3 text-sm">Unlock Workstation</button>
-        </form>
-        <p class="text-[11px] text-[#6E6E73]">Your authorised operator account and the station passcode are required.</p>
+        <button id="previewStationBtn" type="button" class="btn-primary w-full py-3 text-sm">Open Print Station</button>
       </div>
     </main>
 
@@ -287,49 +280,16 @@
       state.operatorSession = session;
     });
 
-    const OPERATOR_EMAIL = 'anise.operations@gmail.com';
-
-    async function loginOperator() {
-      const email = document.getElementById('operatorEmailInput').value.trim().toLowerCase();
-      const password = document.getElementById('operatorPasswordInput').value;
-      if (email !== OPERATOR_EMAIL || !password) {
-        showToast('Enter the authorised operator email and password.');
-        return;
-      }
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      state.operatorSession = data.session;
-      showToast('Operator signed in successfully.');
-    }
-
-    function startRealtimeSync() {
-      if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
-      realtimeChannel = supabaseClient
-        .channel('aaroha-orders-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'aaroha_orders' }, () => {
-          syncFromSupabase();
-        })
-        .subscribe();
-    }
-
+    // Temporary preview mode: no operator credentials are requested.
+    // Live order reads/updates remain unavailable until authenticated access is restored.
     async function unlockStation() {
-      const code = document.getElementById('passcodeInput').value.trim();
-      if (!state.operatorSession || state.operatorSession.user?.email?.toLowerCase() !== OPERATOR_EMAIL) {
-        showToast('Verify the operator email first.');
-        return;
-      }
-      if (code !== 'AAROHA-26-MIMS') {
-        showToast('Incorrect station passcode.');
-        return;
-      }
-      state.passcode = code;
+      state.passcode = '';
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('workstationScreen').classList.remove('hidden');
       document.getElementById('headerControls').classList.remove('hidden');
       document.getElementById('headerControls').classList.add('flex');
       renderAll();
-      startRealtimeSync();
-      await syncFromSupabase();
+      showToast('Preview mode: live order access is locked.');
     }
 
     let toastTimer = null;
@@ -1062,22 +1022,11 @@
       document.getElementById('sbUrlInput').readOnly = true;
       document.getElementById('sbKeyInput').readOnly = true;
       document.getElementById('refreshSupabaseBtn').classList.remove('hidden');
-      const { data: sessionData } = await supabaseClient.auth.getSession();
-      state.operatorSession = sessionData.session;
-
-      document.getElementById('operatorLoginBtn').addEventListener('click', async () => {
-        try { await loginOperator(); }
-        catch (e) { console.error(e); showToast('Login failed. Check the operator email and password.'); }
-      });
-      document.getElementById('unlockForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await unlockStation();
-      });
+      document.getElementById('previewStationBtn').addEventListener('click', unlockStation);
 
       document.getElementById('lockStationBtn').addEventListener('click', async () => {
         state.passcode = '';
         if (realtimeChannel) { await supabaseClient.removeChannel(realtimeChannel); realtimeChannel = null; }
-        await supabaseClient.auth.signOut();
         state.operatorSession = null;
         document.getElementById('workstationScreen').classList.add('hidden');
         document.getElementById('headerControls').classList.add('hidden');
