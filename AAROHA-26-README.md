@@ -11,3 +11,12 @@ The original MyTrippy root page was backed up at `backups/index.html.before-aaro
 The `game` Cloudflare Worker serves `mytrippy.in` and `www.mytrippy.in`. It is deployed separately from GitHub (Wrangler deployment), so a GitHub commit by itself does not publish it.
 
 Print-station access uses Supabase Auth email OTP for `bnonlyuser@gmail.com`, plus the station passcode. In Supabase Dashboard → Authentication → Email Templates → Magic Link, use `{{ .Token }}` in the email template so the operator receives a six-digit OTP rather than only a confirmation link.
+
+## A4 print layout (Canon G3012, bordered)
+
+Printed on A4 (210 × 297 mm). Safe area: 4 mm top, 4 mm left/right, 4 mm between pieces, 10 mm bottom.
+
+- Strip: 47.5 × 283 mm, 4 across (1122 × 6685 px at 600 DPI)
+- Portrait: 99 × 139.5 mm, 2 × 2 (2339 × 3295 px at 600 DPI)
+
+Print station prints each page as a full A4 image (`@page` A4, margin 0, no headers/footers). Chrome print dialog: A4, scale 100%, Margins None, untick Headers and footers.
