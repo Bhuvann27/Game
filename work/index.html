@@ -598,7 +598,7 @@
     //   strips : 4 across, each 47.5 x 283 mm
     //   photos : 2 x 2,    each 99 x 139.5 mm
     // =========================================================================
-    const SHEET = { w: 210, h: 297, side: 4, top: 4, bottom: 10, gap: 4, printDpi: 400 };
+    const SHEET = { w: 210, h: 297, side: 4, top: 4, bottom: 10, gap: 4, printDpi: 600 };
 
     function sheetSlotRects(mode) {
       const S = SHEET;
@@ -709,7 +709,8 @@
       page.slots.forEach((ref, i) => {
         if (!ref || !ref.img) return;
         const r = rects[i];
-        const x = r.x * k, y = r.y * k, w = r.w * k, h = r.h * k;
+        // whole-pixel rects: at 600 DPI a 600 DPI piece maps 1:1 to sheet pixels (zero resampling)
+        const x = Math.round(r.x * k), y = Math.round(r.y * k), w = Math.round(r.w * k), h = Math.round(r.h * k);
         const ia = ref.img.width / ref.img.height;
         if (Math.abs(ia / (w / h) - 1) < 0.02) {
           ctx.drawImage(ref.img, x, y, w, h); // exact fill (new A4 designs)
@@ -1012,40 +1013,61 @@
     }
 
     // =========================================================================
-    // CONTINUOUS MULTI-PAGE PRINT & PDF EXPORT (300/600 DPI CRISP)
+    // CONTINUOUS MULTI-PAGE PRINT & PDF EXPORT (600 DPI, 1:1 with the booth masters)
     // =========================================================================
-    function buildPrintPagesCanvases() {
+    // Renders every filled page one at a time into ONE reusable canvas (low memory).
+    // Tries 600 DPI (pieces map 1:1, no resampling); only if the browser cannot allocate it, 450 then 300 DPI.
+    async function renderPageBlobs(type, quality) {
       const filled = state.pages.filter(isPageNonEmpty);
-      return filled.map(pg => {
-        const c = document.createElement('canvas');
-        c.width = Math.round(SHEET.w / 25.4 * SHEET.printDpi);   // 3307 px at 400 dpi
-        c.height = Math.round(SHEET.h / 25.4 * SHEET.printDpi);  // 4677 px at 400 dpi
-        drawPageToCanvas(pg, c);
-        return c.toDataURL('image/png', 1.0);
-      });
+      for (const dpi of [600, 450, 300]) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = Math.round(SHEET.w / 25.4 * dpi);   // 4961 px at 600 dpi
+          c.height = Math.round(SHEET.h / 25.4 * dpi);  // 7016 px at 600 dpi
+          if (!c.getContext('2d')) throw new Error('canvas');
+          const blobs = [];
+          for (const pg of filled) {
+            drawPageToCanvas(pg, c);
+            const b = await new Promise(res => c.toBlob(res, type, quality));
+            if (!b || b.size < 2000) throw new Error('blob');
+            blobs.push(b);
+          }
+          return { blobs, dpi };
+        } catch (e) { /* retry lower */ }
+      }
+      return null;
     }
 
-    function printAllPagesContinuously() {
-      const imgs = buildPrintPagesCanvases();
-      if (!imgs.length) return;
+    async function printAllPagesContinuously() {
+      if (!state.pages.some(isPageNonEmpty)) return;
+      showToast('Preparing full-quality A4 pages…');
+      const r = await renderPageBlobs('image/png');
+      if (!r) { showToast('Browser ran out of memory. Print fewer pages at a time.'); return; }
+      if (r.dpi < 600) showToast(`Rendered at ${r.dpi} DPI (browser memory limit).`);
+      const urls = r.blobs.map(b => URL.createObjectURL(b));
       const box = document.getElementById('printOnlyContainer');
-      box.innerHTML = imgs.map((src, i) => `<div class="print-page-sheet"><img src="${src}" alt="Page ${i + 1}" /></div>`).join('');
-      const imgEls = Array.from(box.querySelectorAll('img'));
-      Promise.all(imgEls.map(im => im.decode ? im.decode().catch(() => {}) : Promise.resolve()))
-        .then(() => setTimeout(() => window.print(), 150));
+      box.innerHTML = urls.map((src, i) => `<div class="print-page-sheet"><img src="${src}" alt="Page ${i + 1}" /></div>`).join('');
+      await Promise.all(Array.from(box.querySelectorAll('img')).map(im => im.decode ? im.decode().catch(() => {}) : Promise.resolve()));
+      const cleanup = () => { urls.forEach(u => URL.revokeObjectURL(u)); box.innerHTML = ''; window.removeEventListener('afterprint', cleanup); };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => window.print(), 150);
     }
 
-    function exportAllPagesPdf() {
-      const imgs = buildPrintPagesCanvases();
-      if (!imgs.length) return;
+    async function exportAllPagesPdf() {
+      if (!state.pages.some(isPageNonEmpty)) return;
+      showToast('Building A4 PDF…');
+      // JPEG at 98% is visually lossless and lets the PDF embed pages directly (PNG would freeze the browser).
+      const r = await renderPageBlobs('image/jpeg', 0.98);
+      if (!r) { showToast('Browser ran out of memory. Export fewer pages.'); return; }
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      imgs.forEach((src, i) => {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: false });
+      for (let i = 0; i < r.blobs.length; i++) {
+        const bytes = new Uint8Array(await r.blobs[i].arrayBuffer());
         if (i > 0) doc.addPage('a4', 'portrait');
-        doc.addImage(src, 'PNG', 0, 0, 210, 297);
-      });
-      doc.save(`AAROHA-26_Batch_${imgs.length}Pages_A4.pdf`);
-      showToast(`Exported ${imgs.length}-page A4 PDF!`);
+        doc.addImage(bytes, 'JPEG', 0, 0, 210, 297, undefined, 'NONE');
+      }
+      doc.save(`AAROHA-26_Batch_${r.blobs.length}Pages_A4_${r.dpi}dpi.pdf`);
+      showToast(`Exported ${r.blobs.length}-page A4 PDF (${r.dpi} DPI)!`);
     }
 
     // =========================================================================
