@@ -16,7 +16,7 @@ Print-station access uses Supabase Auth email OTP for `bnonlyuser@gmail.com`, pl
 
 Printed on A4 (210 × 297 mm). Safe area: 4 mm top, 4 mm left/right, 4 mm between pieces, 10 mm bottom.
 
-- Strip: 47.5 × 283 mm, 4 across (1122 × 6685 px at 600 DPI)
+- Strip: 67.75 × 202 mm (length runs along the A4 short side), printed sideways, 4 stacked, cut with 3 horizontal cuts (1600 × 4772 px at 600 DPI)
 - Portrait: 99 × 139.5 mm, 2 × 2 (2339 × 3295 px at 600 DPI)
 
 Print station prints each page as a full A4 image (`@page` A4, margin 0, no headers/footers). Chrome print dialog: A4, scale 100%, Margins None, untick Headers and footers.
