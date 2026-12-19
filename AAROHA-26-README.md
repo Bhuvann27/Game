@@ -24,3 +24,33 @@ Printed on A4 (210 × 297 mm). Equal 7 mm margin on all four edges (left = right
 - If the printed group is still off-centre on a given printer, nudge `SHEET.shiftX` / `SHEET.shiftY` (mm) in `work/index.html`.
 
 Print station prints each page as a full A4 image (`@page` A4, margin 0, no headers/footers). Chrome print dialog: A4, scale 100% (not Fit to page), Margins None, untick Headers and footers.
+
+## Print station placement (work/)
+
+- "Add Nx to Pages" and "Put in Next Slot" fill the current page first, then the next page that fits, and only then create a new page. A page with 3-4 pieces of one size never takes the other size; a page with 1-2 pieces becomes Mixed when the other size is added.
+- Drag a design card onto any slot in the page preview to place it (or replace what is there). Drag a filled slot onto another slot of the same kind to swap. The red ✕ on a slot removes it from the page.
+- The ✕ on a design card removes that file from the queue (and from any page it was placed on).
+- The booth has no UPI button: students pay at the Print Desk counter and printing starts after confirmation. The booth also has a Memories tab (no AAROHA-26 branding, custom note and optional date).
+
+## Booth UI update (Style Studio, Memories, per-copy editor)
+
+- Memories mode: welcome mockups show no AAROHA-26 footer. A "Print style" switch (AAROHA-26 / Memories) sits under the stepper on Photo and Style steps; switching keeps photos, frame border and background and only changes the theme family.
+- Style Studio is a card system. Left: Live Preview card + Frame Border card. Right: Theme card (masquerade special with a small "Shuffle Masks" pill), Text card (Memories: one Heading + one Note, each switchable, 8 fonts incl. Groovy / Comic / Marker / Neon), Background card.
+- A frame border or background you pick stays when you change theme (reset only for a new design).
+- Even theme counts: 4 AAROHA-26 themes, 10 Memories themes.
+- Cart, 2+ copies: tap a copy (or Edit) to open the Style Studio as a pop-up for that copy only; the pill "Apply" button is in a fixed footer. Copies with different looks become separate print files, same as before.
+- Pricing is one table (`PRICING`) shared by both formats: 1 = solo, 2 = pair, 3+ = N x each - 1.
+- Fonts Pacifico, Bangers, Permanent Marker and Monoton load from Google Fonts (needs internet; falls back to system fonts offline).
+
+## Light-only + notifications update
+
+- Both apps are forced to light (`color-scheme: light only`, theme-color, form controls), so phone or browser dark mode and Android force-dark no longer change colours.
+- Notifications on both sites are coloured pop-ups at the top: red = error/failed, amber = please do this first, green = done, blue = info. The print station import box is coloured the same way.
+- Squad Pack always starts at 3 friends.
+- Memories text: heading keeps its size when a note or date is added; sizes shrink together only if the text would overlap.
+- Style Studio, cart and copy pop-up were checked at 320 px and 390 px widths (no sideways overflow); theme, font and background lists switch to single/double columns on narrow phones.
+
+## Order Initiated flow
+
+- Booth wording: "Initiate Order" button, "Order Initiated" badge/toast (never "placed").
+- Step 1 is a highlighted green card with a pulsing WhatsApp button and a 3-step guide: Attach -> Document -> Recent -> pick the .txt file -> Send. The WhatsApp pop-up repeats the same guide with the exact file name(s) after WhatsApp opens.
