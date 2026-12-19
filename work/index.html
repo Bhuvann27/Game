@@ -2,13 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light" />
+  <meta name="theme-color" content="#F5F5F7" />
+  <meta name="format-detection" content="telephone=no" />
   <title>AAROHA-26 Print Station — mytrippy.in/work</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
+    /* ===== Always light: ignore phone / browser dark mode and Android "force dark" ===== */
+    :root { color-scheme: light only; }
+    html { color-scheme: light only; background-color: #F5F5F7; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #F5F5F7; color: #1D1D1F; overflow-x: hidden; }
+    input, select, textarea, button { color-scheme: light only; font-family: inherit; }
+    input, textarea, select { background-color: #FFFFFF; color: #1D1D1F; -webkit-text-fill-color: #1D1D1F; caret-color: #0071E3; }
+    input::placeholder, textarea::placeholder { color: #8E8E93; -webkit-text-fill-color: #8E8E93; opacity: 1; }
+    img, canvas, svg { max-width: 100%; }
     :root {
       --apple-bg: #F5F5F7;
       --apple-surface: rgba(255, 255, 255, 0.88);
@@ -263,8 +275,11 @@
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1D1D1F]/92 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg">
-    <span id="toastMsg">Ready</span>
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed left-1/2 z-[100] w-[calc(100%-24px)] max-w-sm" style="top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);">
+    <div id="toastBox" class="flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] font-semibold leading-snug shadow-xl border-2" style="background:#EAF3FF;border-color:#0071E3;color:#0B3A7A;">
+      <span id="toastIcon" class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold text-white" style="background:#0071E3;">i</span>
+      <span id="toastMsg" class="min-w-0 break-words">Done</span>
+    </div>
   </div>
 
   <script>
@@ -299,13 +314,31 @@
     }
 
     let toastTimer = null;
-    function showToast(msg) {
-      document.getElementById('toastMsg').textContent = msg;
-      const el = document.getElementById('toast');
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    const TOAST_KINDS = {
+      error:   { bg: '#FFF1F0', bd: '#FF3B30', fg: '#9F1D14', ic: '#FF3B30', sym: '!' },
+      warn:    { bg: '#FFF6DD', bd: '#F59E0B', fg: '#7A4A05', ic: '#F59E0B', sym: '!' },
+      success: { bg: '#E9FAEF', bd: '#34C759', fg: '#14532D', ic: '#34C759', sym: '✓' },
+      info:    { bg: '#EAF3FF', bd: '#0071E3', fg: '#0B3A7A', ic: '#0071E3', sym: 'i' }
+    };
+    function toastKind(msg) {
+      const m = String(msg || '');
+      if (/(failed|could not|couldn't|unable|out of memory|invalid|unsupported|error|cannot|can't|import at least)/i.test(m)) return 'error';
+      if (/(^please|first[!.]?$|add at least|attach .+ first|disabled|needs another page|rendered at|upload )/i.test(m)) return 'warn';
+      if (/(added|updated|generated|copied|placed|imported|synced|exported|marked|loaded|queued|filled|removed|converted|repeat|ready|saved|successfully)/i.test(m)) return 'success';
+      return 'info';
     }
+    function showToastKind(text, kind, ms) {
+      const t = document.getElementById('toast');
+      const k = TOAST_KINDS[kind || toastKind(text)];
+      const box = document.getElementById('toastBox');
+      box.style.background = k.bg; box.style.borderColor = k.bd; box.style.color = k.fg;
+      const ic = document.getElementById('toastIcon'); ic.style.background = k.ic; ic.textContent = k.sym;
+      document.getElementById('toastMsg').textContent = text;
+      t.classList.remove('hidden', 'toast-pop'); void t.offsetWidth; t.classList.add('toast-pop');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), ms || ((kind || toastKind(text)) === 'error' ? 6500 : 3400));
+    }
+    function showToast(msg, kind) { showToastKind(msg, kind); }
 
     function fromB64(b64) {
       const bin = atob(b64);
@@ -495,6 +528,7 @@
       const status = document.getElementById('importStatus');
       if (status) {
         status.classList.remove('hidden');
+        status.style.background = '#EAF3FF'; status.style.borderColor = '#0071E3'; status.style.color = '#0B3A7A'; status.style.fontWeight = '600';
         status.textContent = `Importing ${files.length} file(s)… Keep this tab open.`;
       }
       for (const file of files) {
@@ -510,7 +544,13 @@
       const message = failures.length
         ? `Imported ${ok}/${files.length}. Failed: ${failures.slice(0,3).join(' | ')}${failures.length > 3 ? ' | +' + (failures.length - 3) + ' more' : ''}`
         : `Successfully imported ${ok} design file(s). Orders are grouped by Order ID.`;
-      if (status) status.textContent = message;
+      if (status) {
+        status.textContent = message;
+        status.style.background = failures.length ? '#FFF1F0' : '#E9FAEF';
+        status.style.borderColor = failures.length ? '#FF3B30' : '#34C759';
+        status.style.color = failures.length ? '#9F1D14' : '#14532D';
+        status.style.fontWeight = '600';
+      }
       showToast(failures.length ? `Imported ${ok}; ${failures.length} file(s) failed. See details below upload box.` : message);
     }
 
@@ -662,26 +702,137 @@
       renderPagesUI();
     }
 
+    // ---------------------------------------------------------------------
+    // SMART PLACEMENT: a piece goes into the CURRENT page if it fits, otherwise the next page that fits,
+    // and only if nothing fits a new page is created.
+    //   * strips page = up to 4 strips, portraits page = up to 4 portraits, mixed = 2 portraits + 2 strips
+    //   * a page holding 3-4 pieces of one size never takes the other size
+    //   * a page holding 1-2 pieces of one size becomes Mixed when the other size is added
+    // ---------------------------------------------------------------------
+    function convertPageToMixed(pg) {
+      const kind = pg.mode, refs = pg.slots.filter(Boolean);
+      pg.mode = 'mixed'; pg.mixTop = 'photos';
+      const ty = slotTypes(pg);
+      const idx = ty.map((t, k) => t === kind ? k : -1).filter(k => k >= 0);
+      pg.slots = [null, null, null, null];
+      refs.forEach((r, k) => { pg.slots[idx[k]] = r; });
+    }
+    function findSpot(type) {
+      const n = state.pages.length;
+      const order = [state.activePageIdx, ...Array.from({ length: n }, (_, i) => i).filter(i => i !== state.activePageIdx)];
+      for (const i of order) {
+        const pg = state.pages[i];
+        if (!pg) continue;
+        if (!pg.slots.some(Boolean) && pg.mode !== 'mixed') pg.mode = type;
+        if (pg.mode !== 'mixed' && pg.mode !== type) {
+          if (pg.slots.filter(Boolean).length <= 2) convertPageToMixed(pg); else continue;
+        }
+        const ty = slotTypes(pg);
+        const k = pg.slots.findIndex((x, j) => !x && ty[j] === type);
+        if (k >= 0) return { pi: i, k };
+      }
+      state.pages.push(newPage(type));
+      return { pi: state.pages.length - 1, k: 0 };
+    }
+    function placeSmart(order, design, count) {
+      if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
+      const type = modeForFormat(design.format);
+      const used = [];
+      for (let c = 0; c < count; c++) {
+        const { pi, k } = findSpot(type);
+        const pg = state.pages[pi];
+        pg.auto = false;
+        pg.slots[k] = makeSlotRef(order, design);
+        if (!used.includes(pi)) used.push(pi);
+      }
+      state.activePageIdx = used[0];
+      renderPagesUI();
+      showToast(`Placed ${count} × ${design.fileName} → Page ${used.map(i => i + 1).join(', ')}`);
+    }
     function placeDesignInSlot(order, design, how) {
       if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
-      const pg = state.pages[state.activePageIdx];
-      const mode = modeForFormat(design.format);
-      if (pg.mode !== 'mixed') {
-        if (!isPageNonEmpty(pg)) pg.mode = mode;
-        if (pg.mode !== mode) { showToast(`Page ${state.activePageIdx + 1} holds ${modeWord(pg.mode)}. Use “Convert to Mixed” on this page, or add a new page.`); return; }
+      if (how !== 'fill') { placeSmart(order, design, 1); return; }
+      const type = modeForFormat(design.format);
+      const { pi, k } = findSpot(type);
+      const pg = state.pages[pi];
+      const ty = slotTypes(pg);
+      pg.auto = false;
+      pg.slots = pg.slots.map((x, j) => (!x && ty[j] === type) ? makeSlotRef(order, design) : x);
+      state.activePageIdx = pi;
+      renderPagesUI();
+      showToast(`Filled the free ${typeWord(type).toLowerCase()} slots on Page ${pi + 1}.`);
+    }
+    function removeDesign(orderId, idx) {
+      const o = state.orders.find(x => x.orderId === orderId);
+      if (!o) return;
+      o.designs = o.designs.filter(d => d.designIndex !== idx);
+      state.pages.forEach(pg => { pg.slots = pg.slots.map(r => (r && r.orderId === orderId && r.designIndex === idx) ? null : r); });
+      if (!o.designs.length) {
+        state.orders = state.orders.filter(x => x !== o);
+        if (state.selectedOrderId === orderId) state.selectedOrderId = null;
       }
-      pg.auto = false; // hand-placed pages are never rearranged by Smart Packing
-      const ref = makeSlotRef(order, design);
-      const types = slotTypes(pg);
-      if (how === 'fill') {
-        pg.slots = pg.slots.map((x, k) => types[k] === mode ? { ...ref } : x);
+      renderAll();
+      showToast('File removed.');
+    }
+    function dropOnSlot(pg, i, payload) {
+      const ty = slotTypes(pg);
+      pg.auto = false;
+      if (payload.startsWith('slot:')) {
+        const from = Number(payload.slice(5));
+        if (from === i) return;
+        if (ty[from] !== ty[i]) { showToast(`A ${typeWord(ty[from]).toLowerCase()} cannot go into a ${typeWord(ty[i]).toLowerCase()} slot.`); return; }
+        [pg.slots[from], pg.slots[i]] = [pg.slots[i], pg.slots[from]];
+        renderPagesUI();
+        return;
+      }
+      const [orderId, idx] = payload.split(':');
+      const o = state.orders.find(x => x.orderId === orderId);
+      const d = o && o.designs.find(x => x.designIndex === Number(idx));
+      if (!o || !d || !d.img) return;
+      const type = modeForFormat(d.format);
+      if (ty[i] === type) {
+        pg.slots[i] = makeSlotRef(o, d);
+      } else if (pg.mode !== 'mixed' && pg.slots.filter(Boolean).length <= 2) {
+        convertPageToMixed(pg);
+        const t2 = slotTypes(pg);
+        const k = pg.slots.findIndex((x, j) => !x && t2[j] === type);
+        pg.slots[k] = makeSlotRef(o, d);
+        showToast('Page converted to Mixed.');
       } else {
-        const i = pg.slots.findIndex((x, k) => !x && types[k] === mode);
-        if (i < 0) { showToast(pg.mode === 'mixed' ? `No free ${typeWord(mode).toLowerCase()} slot on this mixed page.` : 'This page is full (4 of 4). Add a new page.'); return; }
-        pg.slots[i] = ref;
+        showToast(`This slot takes a ${typeWord(ty[i]).toLowerCase()}. This page is full of ${typeWord(ty[i]).toLowerCase()}s, so a ${typeWord(type).toLowerCase()} needs another page.`);
+        return;
       }
       renderPagesUI();
-      showToast(`Placed ${design.fileName} on Page ${state.activePageIdx + 1} (${how === 'fill' ? (pg.mode === 'mixed' ? 'all ' + typeWord(mode).toLowerCase() + ' slots' : 'all 4 slots') : 'next free slot'})`);
+    }
+    function renderSlotOverlay(pg) {
+      let ov = document.getElementById('slotOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'slotOverlay';
+        ov.className = 'absolute inset-0';
+        ov.style.pointerEvents = 'none';
+        document.getElementById('cutGuides').parentElement.appendChild(ov);
+      }
+      ov.innerHTML = '';
+      sheetSlotRects(pg.mode, pg.mixTop).forEach((r, i) => {
+        const ref = pg.slots[i];
+        const d = document.createElement('div');
+        d.style.cssText = `position:absolute;left:${r.x / SHEET.w * 100}%;top:${r.y / SHEET.h * 100}%;width:${r.w / SHEET.w * 100}%;height:${r.h / SHEET.h * 100}%;pointer-events:auto;box-sizing:border-box;`;
+        if (ref) {
+          d.draggable = true;
+          d.style.cursor = 'grab';
+          d.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'slot:' + i); e.dataTransfer.effectAllowed = 'move'; });
+          const x = document.createElement('button');
+          x.type = 'button'; x.textContent = '✕'; x.title = 'Remove from this page';
+          x.style.cssText = 'position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#FF3B30;color:#fff;font-size:12px;font-weight:700;line-height:18px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;z-index:2;padding:0;';
+          x.addEventListener('click', ev => { ev.stopPropagation(); pg.auto = false; pg.slots[i] = null; renderPagesUI(); });
+          d.appendChild(x);
+        }
+        d.addEventListener('dragover', e => { e.preventDefault(); d.style.outline = '3px solid #0071E3'; d.style.background = 'rgba(0,113,227,.14)'; });
+        d.addEventListener('dragleave', () => { d.style.outline = ''; d.style.background = ''; });
+        d.addEventListener('drop', e => { e.preventDefault(); d.style.outline = ''; d.style.background = ''; dropOnSlot(pg, i, e.dataTransfer.getData('text/plain') || ''); });
+        ov.appendChild(d);
+      });
     }
 
     // ---------------------------------------------------------------------
@@ -741,12 +892,7 @@
     }
 
     function autoQueueCopies(order, design) {
-      if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
-      const tag = 'q_' + Math.random().toString(36).slice(2, 8);
-      const added = piecesFromDesign(order, design, tag);
-      const r = autoPack(added, tag);
-      renderPagesUI();
-      showToast(`Queued ${added.length} ${added.length === 1 ? 'copy' : 'copies'} of ${design.fileName} → ${packSummary(r)}.`);
+      placeSmart(order, design, designCopyCount(design));
     }
 
     function queueAllAttachedDesigns() {
@@ -847,7 +993,7 @@
           ${isSelected ? `
             <div class="p-3 space-y-2.5 bg-white">
               ${order.designs.map(d => `
-                <div class="rounded-xl border border-black/[0.07] bg-[#FAFAFC] p-3 space-y-2.5">
+                <div ${d.img ? `draggable="true" data-drag-design="${order.orderId}:${d.designIndex}"` : ''} class="rounded-xl border border-black/[0.07] bg-[#FAFAFC] p-3 space-y-2.5 ${d.img ? 'cursor-grab' : ''}">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                       ${d.dataUrl
@@ -858,11 +1004,13 @@
                         <div class="text-xs font-bold text-[#1D1D1F] truncate">${d.fileName}</div>
                         <div class="text-[11px] text-[#6E6E73]">${d.format === '4x6' ? '96 × 139.5 mm' : '196 × 67.75 mm'} · ${d.themeName}</div>
                         <div class="text-[11px] font-semibold text-[#0071E3] mt-0.5">Requested: ${d.requestedCopies} ${d.requestedCopies === 1 ? 'copy' : 'copies'}</div>
+                        ${d.img ? '<div class="text-[10px] text-[#8E8E93]">Drag this card onto a page slot ↗</div>' : ''}
                       </div>
                     </div>
-                    <button type="button" data-attach-design="${order.orderId}:${d.designIndex}" class="shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-semibold ${d.img ? 'bg-[#34C759]/15 text-[#15803D]' : 'bg-[#0071E3] text-white'}">
+                    <button type="button" data-attach-design="${order.orderId}:${d.designIndex}" class="ml-auto shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-semibold ${d.img ? 'bg-[#34C759]/15 text-[#15803D]' : 'bg-[#0071E3] text-white'}">
                       ${d.img ? '✓ Replace' : 'Attach File'}
                     </button>
+                    <button type="button" data-remove-design="${order.orderId}:${d.designIndex}" title="Remove this file" class="shrink-0 w-7 h-7 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] text-xs font-bold hover:bg-[#FF3B30]/20">✕</button>
                   </div>
 
                   <!-- Copies to Print Stepper -->
@@ -933,6 +1081,13 @@
           const [orderId, idx] = btn.dataset.attachDesign.split(':');
           state.attachTarget = { orderId, designIndex: Number(idx) };
           document.getElementById('singleDesignFileInput').click();
+        });
+      });
+
+      list.querySelectorAll('[data-remove-design]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [orderId, idx] = btn.dataset.removeDesign.split(':');
+          removeDesign(orderId, Number(idx));
         });
       });
 
@@ -1085,6 +1240,7 @@
         `<div style="position:absolute;left:${r.x / SHEET.w * 100}%;top:${r.y / SHEET.h * 100}%;width:${r.w / SHEET.w * 100}%;height:${r.h / SHEET.h * 100}%;border:1px dashed rgba(0,113,227,.75);box-sizing:border-box"></div>`
       ).join('');
       document.getElementById('swapPageSidesBtn').classList.toggle('hidden', empty);
+      renderSlotOverlay(activePage);
 
       // Page-Wise Overview Strip
       const overview = document.getElementById('pageOverviewStrip');
@@ -1237,6 +1393,13 @@
       document.getElementById('loadDemoOrdersBtn').addEventListener('click', loadDemoOrders);
       document.getElementById('clearQueueBtn').addEventListener('click', () => {
         state.orders = []; state.selectedOrderId = null; renderOrdersQueue();
+      });
+
+      document.getElementById('ordersQueueList').addEventListener('dragstart', (e) => {
+        const el = e.target.closest && e.target.closest('[data-drag-design]');
+        if (!el) return;
+        e.dataTransfer.setData('text/plain', el.dataset.dragDesign);
+        e.dataTransfer.effectAllowed = 'copy';
       });
 
       document.getElementById('addPageBtn').addEventListener('click', () => addBlankPage(true, 'strips'));
