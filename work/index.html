@@ -140,6 +140,9 @@
             </div>
           </label>
           <div id="importStatus" class="hidden rounded-xl border border-black/[0.07] bg-white/80 px-3 py-2 text-[11px] text-[#6E6E73]"></div>
+          <div class="rounded-xl bg-[#0071E3]/[0.06] border border-[#0071E3]/10 px-3 py-2.5 text-[11px] leading-relaxed text-[#4B5563]">
+            <strong class="text-[#1D1D1F]">Quick workflow:</strong> Import all TXT files → adjust copies on each design → Queue all attached → check page previews → Print all. This temporary session does not save your queue after a page refresh.
+          </div>
 
           <!-- Hidden single-design attach input -->
           <input id="singleDesignFileInput" type="file" accept=".txt,text/plain,.aaroha,application/octet-stream,image/*" class="hidden" />
@@ -178,7 +181,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <button id="addPageBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#0071E3]">+ Add Page</button>
-                <button id="queueAllOrdersBtn" type="button" class="btn-primary px-3.5 py-1.5 text-xs">Queue all attached</button>
+                <button id="queueAllOrdersBtn" type="button" class="btn-primary px-3.5 py-1.5 text-xs">Auto-fill all orders</button>
                 <button id="clearAllPagesBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#FF3B30]">Clear Queue</button>
               </div>
             </div>
@@ -212,6 +215,10 @@
                 <span id="filledPagesBadge" class="text-[11px] font-semibold text-[#15803D]">0 ready to print</span>
               </div>
               <div id="pageOverviewStrip" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+            </div>
+
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900">
+              <strong>Printer settings:</strong> choose 4 × 6 in paper, portrait, 100% / Actual Size, and turn off “Fit to page”. Each queued page is one 4 × 6 sheet. Two 2 × 6 strips share a sheet side-by-side; cut down the centre. Set printer copies to 1 because the copy counts are already built into this batch.
             </div>
 
             <!-- Continuous Print & Multi-Page PDF Export -->
@@ -660,6 +667,9 @@
     }
 
     function queueAllAttachedDesigns() {
+      if (state.pages.some(isPageNonEmpty) && !window.confirm('Replace the current print queue with all imported orders?')) return;
+      state.pages = [{ id: 'pg_1', mode: 'split', left: null, right: null, full: null }];
+      state.activePageIdx = 0;
       let designs = 0, copies = 0;
       state.orders.forEach(order => order.designs.forEach(design => {
         if (design.img) { copies += appendDesignCopies(order, design); designs++; }
