@@ -40,6 +40,7 @@ Print station prints each page as a full A4 image (`@page` A4, margin 0, no head
 - Even theme counts: 4 AAROHA-26 themes, 10 Memories themes.
 - Cart, 2+ copies: tap a copy (or Edit) to open the Style Studio as a pop-up for that copy only; the pill "Apply" button is in a fixed footer. Copies with different looks become separate print files, same as before.
 - Pricing is one table (`PRICING`) shared by both formats: 1 = solo, 2 = pair, 3+ = N x each - 1.
+- Strip and Make it big (99 x 139.5 mm) share the same prices in AAROHA-26 and Memories modes: Just Me ₹49, Besties Pair ₹89, Squad Pack N x 40 - 1 (starts at 3 friends). Card labels: "From ₹39/friend" on both.
 - Fonts Pacifico, Bangers, Permanent Marker and Monoton load from Google Fonts (needs internet; falls back to system fonts offline).
 
 ## Light-only + notifications update
