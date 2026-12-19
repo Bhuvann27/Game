@@ -96,9 +96,8 @@
         </div>
 
         <div id="headerControls" class="hidden items-center gap-2 shrink-0">
-          <button id="refreshSupabaseBtn" type="button" class="hidden btn-secondary px-3 py-1.5 text-xs">↻ Sync</button>
-          <button id="openSupabaseModalBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs">Supabase Sync</button>
-          <button id="lockStationBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs">Lock</button>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">TEMPORARY LOCAL MODE</span>
+          <button id="lockStationBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs">Exit</button>
         </div>
       </div>
     </header>
@@ -114,7 +113,7 @@
 
         <div class="rounded-2xl bg-[#0071E3]/[0.07] border border-[#0071E3]/10 p-4 text-left">
           <p class="text-sm font-semibold text-[#1D1D1F]">Temporary preview access</p>
-          <p class="text-xs text-[#6E6E73] mt-1">Sign-in is disabled for now. This opens the workstation interface in preview mode. Live orders remain protected until operator authentication is enabled.</p>
+          <p class="text-xs text-[#6E6E73] mt-1">Temporary access for the print desk. Import the students’ encrypted TXT files, set copy counts, arrange sheets and print. Orders stay in this browser session only.</p>
         </div>
         <button id="previewStationBtn" type="button" class="btn-primary w-full py-3 text-sm">Open Print Station</button>
       </div>
@@ -135,10 +134,11 @@
               </div>
               <div class="text-left">
                 <p class="text-sm font-semibold text-[#1D1D1F]">Drop or Import WhatsApp .txt Files</p>
-                <p class="text-[11px] text-[#6E6E73]">Auto-matches <code class="font-semibold">A26-200.txt</code>, <code class="font-semibold">A26-200-001.txt</code>, <code class="font-semibold">-002.txt</code></p>
+                <p class="text-[11px] text-[#6E6E73]">Select files from multiple students together. Automatically groups <code class="font-semibold">A26-200.txt</code> and <code class="font-semibold">A26-200-001.txt</code> by order.</p>
               </div>
             </div>
           </label>
+          <div id="importStatus" class="hidden rounded-xl border border-black/[0.07] bg-white/80 px-3 py-2 text-[11px] text-[#6E6E73]"></div>
 
           <!-- Hidden single-design attach input -->
           <input id="singleDesignFileInput" type="file" accept=".txt,text/plain,.aaroha,application/octet-stream,image/*" class="hidden" />
@@ -177,6 +177,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <button id="addPageBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#0071E3]">+ Add Page</button>
+                <button id="queueAllOrdersBtn" type="button" class="btn-primary px-3.5 py-1.5 text-xs">Queue all attached</button>
                 <button id="clearAllPagesBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#FF3B30]">Clear Queue</button>
               </div>
             </div>
@@ -256,7 +257,7 @@
     'use strict';
 
     const state = {
-      passcode: '',
+      passcode: 'AAROHA-26-MIMS',
       filter: 'all',
       search: '',
       selectedOrderId: null,
@@ -283,13 +284,13 @@
     // Temporary preview mode: no operator credentials are requested.
     // Live order reads/updates remain unavailable until authenticated access is restored.
     async function unlockStation() {
-      state.passcode = '';
+      state.passcode = 'AAROHA-26-MIMS';
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('workstationScreen').classList.remove('hidden');
       document.getElementById('headerControls').classList.remove('hidden');
       document.getElementById('headerControls').classList.add('flex');
       renderAll();
-      showToast('Preview mode: live order access is locked.');
+      showToast('Temporary local mode ready. Import TXT files to begin.');
     }
 
     let toastTimer = null;
@@ -309,7 +310,7 @@
     }
 
     async function decryptEnvelope(envelopeText, passcode) {
-      const env = JSON.parse(envelopeText);
+      const env = JSON.parse(String(envelopeText || '').replace(/^\\uFEFF/, '').trim());
       if (env.magic !== 'AAROHA26_LOCKED_STRIP_V1') throw new Error('Invalid AAROHA-26 file');
       const salt = fromB64(env.salt);
       const iv = fromB64(env.iv);
@@ -484,26 +485,36 @@
     }
 
     async function handleMultiFileImport(fileList, forcedTarget = null) {
+      const files = Array.from(fileList || []);
       let ok = 0;
-      for (const file of Array.from(fileList)) {
+      const failures = [];
+      const status = document.getElementById('importStatus');
+      if (status) {
+        status.classList.remove('hidden');
+        status.textContent = `Importing ${files.length} file(s)… Keep this tab open.`;
+      }
+      for (const file of files) {
         try {
           await attachFileToOrder(file, forcedTarget);
           ok++;
         } catch (err) {
-          showToast(`Failed: ${file.name} (check passcode)`);
+          console.error('AAROHA import failed:', file.name, err);
+          failures.push(`${file.name}: ${err && err.message ? err.message : 'Could not read file'}`);
         }
       }
-      if (ok > 0) {
-        renderAll();
-        showToast(`Attached ${ok} decrypted ${ok === 1 ? 'design' : 'designs'}!`);
-      }
+      if (ok > 0) renderAll();
+      const message = failures.length
+        ? `Imported ${ok}/${files.length}. Failed: ${failures.slice(0,3).join(' | ')}${failures.length > 3 ? ' | +' + (failures.length - 3) + ' more' : ''}`
+        : `Successfully imported ${ok} design file(s). Orders are grouped by Order ID.`;
+      if (status) status.textContent = message;
+      showToast(failures.length ? `Imported ${ok}; ${failures.length} file(s) failed. See details below upload box.` : message);
     }
 
     // =========================================================================
     // SUPABASE METADATA SYNC (LIGHTWEIGHT — ZERO HEAVY IMAGES IN DB)
     // =========================================================================
     async function syncFromSupabase() {
-      if (!state.operatorSession?.access_token) { showToast('Operator login is required to sync orders.'); return; }
+      showToast('Supabase sync is disabled in temporary local mode. Import the TXT files directly.'); return;
       try {
         const res = await fetch(`${state.sbUrl.replace(/\/$/, '')}/rest/v1/aaroha_orders?order=created_at.desc&limit=200`, {
           headers: { 'apikey': state.sbKey, 'Authorization': `Bearer ${state.operatorSession?.access_token || ''}` }
@@ -552,7 +563,7 @@
             existing.printed = r.print_status === 'printed';
           }
         }
-        document.getElementById('refreshSupabaseBtn').classList.remove('hidden');
+        document.getElementById('refreshSupabaseBtn').classList.add('hidden');
         renderAll();
         showToast(added ? `Synced ${added} orders from Supabase!` : `Orders up to date (${rows.length} total).`);
       } catch (e) {
@@ -561,7 +572,8 @@
     }
 
     async function patchSupabaseOrder(orderId, patchObj) {
-      if (!state.sbUrl || !state.sbKey) return;
+      // Temporary local mode: status changes are kept in this browser session only.
+      return;
       try {
         const response = await fetch(`${state.sbUrl.replace(/\/$/, '')}/rest/v1/aaroha_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
           method: 'PATCH',
@@ -620,11 +632,10 @@
       renderPagesUI();
       showToast(`Placed ${design.fileName} on Page ${state.activePageIdx + 1} (${side === 'full' ? 'Full 4×6' : side})`);    }
 
-    function autoQueueCopies(order, design) {
-      if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
-      const count = Math.max(1, Number(design.printCopies || design.requestedCopies || 1));
+    function appendDesignCopies(order, design) {
+      if (!design || !design.img) return 0;
+      const count = Math.max(1, Math.min(30, Number(design.printCopies || design.requestedCopies || 1)));
       const ref = makeSlotRef(order, design);
-
       if (design.format === '4x6') {
         for (let i = 0; i < count; i++) {
           let target = state.pages.find(p => !p.left && !p.right && !p.full);
@@ -632,10 +643,7 @@
             target = { id: 'pg_' + Math.random().toString(36).slice(2, 7), mode: 'full', left: null, right: null, full: null };
             state.pages.push(target);
           }
-          target.mode = 'full';
-          target.full = { ...ref };
-          target.left = null;
-          target.right = null;
+          target.mode = 'full'; target.full = { ...ref }; target.left = null; target.right = null;
         }
       } else {
         for (let i = 0; i < count; i++) {
@@ -646,20 +654,29 @@
               if (!p.right) { p.right = { ...ref }; placed = true; break; }
             }
           }
-          if (!placed) {
-            state.pages.push({
-              id: 'pg_' + Math.random().toString(36).slice(2, 7),
-              mode: 'split',
-              left: { ...ref },
-              right: null,
-              full: null
-            });
-          }
+          if (!placed) state.pages.push({ id: 'pg_' + Math.random().toString(36).slice(2, 7), mode: 'split', left: { ...ref }, right: null, full: null });
         }
       }
+      return count;
+    }
+
+    function autoQueueCopies(order, design) {
+      if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
+      const count = appendDesignCopies(order, design);
       state.activePageIdx = state.pages.length - 1;
       renderPagesUI();
-      showToast(`Queued ${count} ${count === 1 ? 'copy' : 'copies'} of ${design.fileName} across pages!`);
+      showToast(`Queued ${count} ${count === 1 ? 'copy' : 'copies'} of ${design.fileName}.`);
+    }
+
+    function queueAllAttachedDesigns() {
+      let designs = 0, copies = 0;
+      state.orders.forEach(order => order.designs.forEach(design => {
+        if (design.img) { copies += appendDesignCopies(order, design); designs++; }
+      }));
+      if (!designs) { showToast('Import at least one TXT design first.'); return; }
+      state.activePageIdx = Math.max(0, state.pages.length - 1);
+      renderPagesUI();
+      showToast(`Queued ${copies} copies from ${designs} designs across ${state.orders.length} orders.`);
     }
 
     function drawPageToCanvas(page, canvas) {
@@ -1074,6 +1091,7 @@
       });
 
       document.getElementById('addPageBtn').addEventListener('click', () => addBlankPage(true));
+      document.getElementById('queueAllOrdersBtn').addEventListener('click', queueAllAttachedDesigns);
       document.getElementById('clearAllPagesBtn').addEventListener('click', () => {
         state.pages = [{ id: 'pg_1', mode: 'split', left: null, right: null, full: null }];
         state.activePageIdx = 0;
@@ -1099,7 +1117,7 @@
       document.getElementById('printAllPagesBtn').addEventListener('click', printAllPagesContinuously);
       document.getElementById('exportAllPdfBtn').addEventListener('click', exportAllPagesPdf);
 
-      document.getElementById('openSupabaseModalBtn').addEventListener('click', () => document.getElementById('supabaseModal').classList.remove('hidden'));
+      document.getElementById('openSupabaseModalBtn').addEventListener('click', () => showToast('Supabase sync is disabled in temporary local mode.'));
       document.getElementById('closeSupabaseModalBtn').addEventListener('click', () => document.getElementById('supabaseModal').classList.add('hidden'));
       document.getElementById('refreshSupabaseBtn').addEventListener('click', syncFromSupabase);
       document.getElementById('syncSupabaseNowBtn').addEventListener('click', () => {
