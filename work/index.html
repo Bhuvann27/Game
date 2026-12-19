@@ -7,7 +7,6 @@
 
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
@@ -267,19 +266,9 @@
       // SlotRef: { orderId, designIndex, fileName, format, themeName, img, dataUrl }
       pages: [{ id: 'pg_1', mode: 'split', left: null, right: null, full: null }],
       activePageIdx: 0,
-      sbUrl: 'https://czvkpmdvaoochgmkhzjt.supabase.co',
-      sbKey: 'sb_publishable_Ke0TNyyGbYFp9NgsoZpIBg_OrH2Bewb',
       operatorSession: null
     };
-
-    const supabaseClient = window.supabase.createClient(state.sbUrl, state.sbKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
     let realtimeChannel = null;
-
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      state.operatorSession = session;
-    });
 
     // Temporary preview mode: no operator credentials are requested.
     // Live order reads/updates remain unavailable until authenticated access is restored.
@@ -1034,16 +1023,12 @@
     // INIT & EVENTS
     // =========================================================================
     async function init() {
-      document.getElementById('sbUrlInput').value = state.sbUrl;
-      document.getElementById('sbKeyInput').value = state.sbKey;
-      document.getElementById('sbUrlInput').readOnly = true;
-      document.getElementById('sbKeyInput').readOnly = true;
-      document.getElementById('refreshSupabaseBtn').classList.remove('hidden');
+      document.getElementById('refreshSupabaseBtn').classList.add('hidden');
       document.getElementById('previewStationBtn').addEventListener('click', unlockStation);
 
       document.getElementById('lockStationBtn').addEventListener('click', async () => {
         state.passcode = '';
-        if (realtimeChannel) { await supabaseClient.removeChannel(realtimeChannel); realtimeChannel = null; }
+        realtimeChannel = null;
         state.operatorSession = null;
         document.getElementById('workstationScreen').classList.add('hidden');
         document.getElementById('headerControls').classList.add('hidden');
