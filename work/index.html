@@ -179,7 +179,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-xl font-semibold tracking-tight text-[#1D1D1F]">Multi-Page A4 Print Queue</h2>
-                <p id="queueSummaryLine" class="text-xs text-[#6E6E73]">Each A4 page holds 4 pieces: 4 strips, 4 portraits, or a Mixed page (2 portraits + 2 strips). Fill pages, then print all continuously.</p>
+                <p id="queueSummaryLine" class="text-xs text-[#6E6E73]">Smart packing: every 4 strips or 4 portraits make a page; leftover 1–2 strips + 1–2 portraits share one Mixed page (2 + 2). Fill pages, then print all continuously.</p>
               </div>
               <div class="flex items-center gap-2">
                 <button id="addPageBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#0071E3]">+ Add Page</button>
@@ -205,6 +205,10 @@
                 <label class="inline-flex items-center gap-1.5 cursor-pointer">
                   <input id="toggleCutGuide" type="checkbox" checked class="accent-[#0071E3]" />
                   <span>Show piece / cut outlines (screen only)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="toggleMirrorPhotos" type="checkbox" checked class="accent-[#0071E3]" />
+                  <span>Portraits: bottom toward page edge (top row upside-down)</span>
                 </label>
                 <button id="swapPageSidesBtn" type="button" class="text-[#0071E3] font-semibold hover:underline">Reverse order</button>
                 <button id="deleteActivePageBtn" type="button" class="text-[#FF3B30] font-semibold hover:underline">Remove Page</button>
@@ -599,11 +603,13 @@
     //   The whole group is centred on the page. Artwork is stretched <= ~3% to fill each slot exactly.
     //   strips : 4 stacked (printed sideways), each 196 x 67.75 mm; cut 3 horizontal lines, turn each strip 90 degrees
     //   photos : 2 x 2,    each 96 x 139.5 mm
+    //   mirrorPhotos: portraits in the UPPER half are rotated 180 degrees, so every portrait has its top toward the middle of the sheet
+    //            and its bottom toward the page edge (any printer-edge loss or cutting slack lands on the bottom only).
     //   mixed  : one half of the sheet = 2 portraits side by side (96 x 139.5), other half = 2 strips stacked (196 x 67.75).
     //            slots 0-1 = top half, slots 2-3 = bottom half; page.mixTop says which kind is on top.
     //   shiftX / shiftY (mm): optional printer calibration nudge (+X = right, +Y = down). Keep 0 unless the printed group is off-centre.
     // =========================================================================
-    const SHEET = { w: 210, h: 297, side: 7, top: 7, bottom: 7, gap: 4, shiftX: 0, shiftY: 0, printDpi: 600 };
+    const SHEET = { w: 210, h: 297, side: 7, top: 7, bottom: 7, gap: 4, shiftX: 0, shiftY: 0, mirrorPhotos: true, printDpi: 600 };
 
     function sheetSlotRects(mode, mixTop = 'photos') {
       const S = SHEET;
@@ -614,13 +620,13 @@
         const pw = (uw - S.gap) / 2;               // 96 mm
         const sh = (halfH - S.gap) / 2;            // 67.75 mm
         const x0 = S.side + S.shiftX, yTop = S.top + S.shiftY, yBot = yTop + halfH + S.gap;
-        const photoRow = yy => [0, 1].map(j => ({ x: x0 + j * (pw + S.gap), y: yy, w: pw, h: halfH, type: 'photos' }));
+        const photoRow = yy => [0, 1].map(j => ({ x: x0 + j * (pw + S.gap), y: yy, w: pw, h: halfH, type: 'photos', flip: yy < S.h / 2 }));
         const stripPair = yy => [0, 1].map(j => ({ x: x0, y: yy + j * (sh + S.gap), w: uw, h: sh, rot: true, type: 'strips' }));
         return mixTop === 'strips' ? [...stripPair(yTop), ...photoRow(yBot)] : [...photoRow(yTop), ...stripPair(yBot)];
       }
       if (mode === 'photos') {
         const w = (uw - S.gap) / 2, h = (uh - S.gap) / 2;
-        return [0, 1, 2, 3].map(i => ({ x: S.side + S.shiftX + (i % 2) * (w + S.gap), y: S.top + S.shiftY + Math.floor(i / 2) * (h + S.gap), w, h }));
+        return [0, 1, 2, 3].map(i => ({ x: S.side + S.shiftX + (i % 2) * (w + S.gap), y: S.top + S.shiftY + Math.floor(i / 2) * (h + S.gap), w, h, flip: i < 2 }));
       }
       // strips lie sideways: 196 mm long (across the sheet), 67.75 mm wide, 4 stacked, drawn rotated 90 degrees
       const bw = (uh - 3 * S.gap) / 4;
@@ -664,6 +670,7 @@
         if (!isPageNonEmpty(pg)) pg.mode = mode;
         if (pg.mode !== mode) { showToast(`Page ${state.activePageIdx + 1} holds ${modeWord(pg.mode)}. Use “Convert to Mixed” on this page, or add a new page.`); return; }
       }
+      pg.auto = false; // hand-placed pages are never rearranged by Smart Packing
       const ref = makeSlotRef(order, design);
       const types = slotTypes(pg);
       if (how === 'fill') {
@@ -677,52 +684,85 @@
       showToast(`Placed ${design.fileName} on Page ${state.activePageIdx + 1} (${how === 'fill' ? (pg.mode === 'mixed' ? 'all ' + typeWord(mode).toLowerCase() + ' slots' : 'all 4 slots') : 'next free slot'})`);
     }
 
-    function appendDesignCopies(order, design) {
-      if (!design || !design.img) return 0;
-      const count = Math.max(1, Math.min(60, Number(design.printCopies || design.requestedCopies || 1)));
-      const ref = makeSlotRef(order, design);
-      const mode = modeForFormat(design.format);
-      for (let i = 0; i < count; i++) {
-        let target = null, free = -1;
-        for (const p of state.pages) {
-          if (p.mode === 'mixed') {
-            const ty = slotTypes(p);
-            const mi = p.slots.findIndex((x, k) => !x && ty[k] === mode);
-            if (mi >= 0) { target = p; free = mi; break; }
-            continue;
-          }
-          if (p.mode === mode || !isPageNonEmpty(p)) {
-            const fi = p.slots.findIndex(x => !x);
-            if (fi >= 0) { target = p; free = fi; break; }
-          }
-        }
-        if (!target) { target = newPage(mode); state.pages.push(target); free = 0; }
-        if (target.mode !== 'mixed') target.mode = mode;
-        target.slots[free] = { ...ref };
+    // ---------------------------------------------------------------------
+    // SMART PACKING: pieces are sorted into pages automatically.
+    //   * every 4 strips -> a full strip page, every 4 portraits -> a full portrait page
+    //   * leftovers: if there are 1-2 strips AND 1-2 portraits they share ONE mixed page (2 portraits + 2 strips)
+    //   * 3 leftover strips (or 3 leftover portraits) are never split: the other size goes to its own page
+    // Pages you edit by hand are marked page.auto = false and are never rearranged.
+    // ---------------------------------------------------------------------
+    function designCopyCount(design) {
+      return Math.max(1, Math.min(60, Number(design.printCopies || design.requestedCopies || 1)));
+    }
+    function piecesFromDesign(order, design, tag) {
+      const ref = { ...makeSlotRef(order, design), _tag: tag };
+      const type = modeForFormat(design.format);
+      return Array.from({ length: designCopyCount(design) }, () => ({ type, ref: { ...ref } }));
+    }
+    function piecesFromAutoPages() {
+      const out = [];
+      state.pages.filter(p => p.auto).forEach(p => {
+        const ty = slotTypes(p);
+        p.slots.forEach((r, i) => { if (r) out.push({ type: ty[i], ref: r }); });
+      });
+      return out;
+    }
+    function packPieces(pieces) {
+      const P = pieces.filter(x => x.type === 'photos').map(x => x.ref);
+      const S = pieces.filter(x => x.type === 'strips').map(x => x.ref);
+      const pages = [];
+      const mk = (mode, slots) => { const pg = newPage(mode); pg.auto = true; pg.slots = slots; return pg; };
+      const pad = a => [a[0] || null, a[1] || null, a[2] || null, a[3] || null];
+      while (S.length >= 4) pages.push(mk('strips', S.splice(0, 4)));
+      while (P.length >= 4) pages.push(mk('photos', P.splice(0, 4)));
+      if (S.length && P.length && S.length <= 2 && P.length <= 2) {
+        const ps = P.splice(0, 2), ss = S.splice(0, 2);
+        pages.push(mk('mixed', [ps[0] || null, ps[1] || null, ss[0] || null, ss[1] || null]));
+      } else {
+        if (S.length) pages.push(mk('strips', pad(S.splice(0, 4))));
+        if (P.length) pages.push(mk('photos', pad(P.splice(0, 4))));
       }
-      return count;
+      return pages;
+    }
+    // Repack every automatic page together with the new pieces. Returns summary info.
+    function autoPack(newPieces, tag) {
+      const pieces = [...piecesFromAutoPages(), ...newPieces];
+      const kept = state.pages.filter(p => !p.auto && isPageNonEmpty(p)); // hand-made pages stay untouched, blank pages are dropped
+      const packed = packPieces(pieces);
+      state.pages = [...kept, ...packed];
+      if (!state.pages.length) state.pages.push(newPage('strips'));
+      let idx = -1;
+      state.pages.forEach((pg, i) => { if (pg.slots.some(r => r && r._tag === tag)) idx = i; });
+      state.activePageIdx = idx >= 0 ? idx : state.pages.length - 1;
+      return { pages: packed.length, mixed: packed.filter(p => p.mode === 'mixed').length };
+    }
+    function packSummary(r) {
+      return `${r.pages} auto ${r.pages === 1 ? 'page' : 'pages'}${r.mixed ? ` (${r.mixed} mixed)` : ''}`;
     }
 
     function autoQueueCopies(order, design) {
       if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
-      const count = appendDesignCopies(order, design);
-      state.activePageIdx = state.pages.length - 1;
+      const tag = 'q_' + Math.random().toString(36).slice(2, 8);
+      const added = piecesFromDesign(order, design, tag);
+      const r = autoPack(added, tag);
       renderPagesUI();
-      showToast(`Queued ${count} ${count === 1 ? 'copy' : 'copies'} of ${design.fileName}.`);
+      showToast(`Queued ${added.length} ${added.length === 1 ? 'copy' : 'copies'} of ${design.fileName} → ${packSummary(r)}.`);
     }
 
     function queueAllAttachedDesigns() {
       if (state.pages.some(isPageNonEmpty) && !window.confirm('Replace the current print queue with all imported orders?')) return;
-      state.pages = [newPage('strips')];
+      state.pages = [];
       state.activePageIdx = 0;
-      let designs = 0, copies = 0;
+      const tag = 'q_' + Math.random().toString(36).slice(2, 8);
+      let designs = 0, pieces = [];
       state.orders.forEach(order => order.designs.forEach(design => {
-        if (design.img) { copies += appendDesignCopies(order, design); designs++; }
+        if (design.img) { pieces = pieces.concat(piecesFromDesign(order, design, tag)); designs++; }
       }));
-      if (!designs) { showToast('Import at least one TXT design first.'); return; }
-      state.activePageIdx = Math.max(0, state.pages.length - 1);
+      if (!designs) { state.pages = [newPage('strips')]; renderPagesUI(); showToast('Import at least one TXT design first.'); return; }
+      const r = autoPack(pieces, tag);
+      state.activePageIdx = 0;
       renderPagesUI();
-      showToast(`Queued ${copies} copies from ${designs} designs across ${state.orders.length} orders.`);
+      showToast(`Queued ${pieces.length} copies from ${designs} designs across ${state.orders.length} orders → ${packSummary(r)}.`);
     }
 
     function drawPageToCanvas(page, canvas) {
@@ -748,6 +788,7 @@
         ctx.save();
         ctx.translate(x + w / 2, y + h / 2);
         if (r.rot) ctx.rotate(-Math.PI / 2);
+        else if (r.flip && SHEET.mirrorPhotos) ctx.rotate(Math.PI);
         ctx.drawImage(ref.img, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
       });
@@ -1003,10 +1044,11 @@
         </div>
       `;
       slotBox.querySelectorAll('[data-rm-slot]').forEach(b => b.addEventListener('click', () => {
-        activePage.slots[Number(b.dataset.rmSlot)] = null; renderPagesUI();
+        activePage.auto = false; activePage.slots[Number(b.dataset.rmSlot)] = null; renderPagesUI();
       }));
       slotBox.querySelectorAll('[data-set-mode]').forEach(b => b.addEventListener('click', () => {
         const m = b.dataset.setMode;
+        activePage.auto = false;
         if (m === 'mixed' && activePage.mode !== 'mixed' && !empty) {
           // convert a page that already holds up to 2 pieces: keep them in the slots of their own kind
           const refs = activePage.slots.filter(Boolean);
@@ -1024,6 +1066,7 @@
       }));
       slotBox.querySelectorAll('[data-mix-top]').forEach(b => b.addEventListener('click', () => {
         const want = b.dataset.mixTop;
+        activePage.auto = false;
         if (activePage.mixTop !== want) {
           const [a, b2, c, d] = activePage.slots;
           activePage.slots = [c, d, a, b2]; // swap halves so every piece stays in its own kind of slot
@@ -1206,7 +1249,7 @@
       });
       document.getElementById('swapPageSidesBtn').addEventListener('click', () => {
         const pg = state.pages[state.activePageIdx];
-        if (pg) { if (pg.mode === 'mixed') { const [a, b, c, d] = pg.slots; pg.slots = [b, a, d, c]; } else { pg.slots.reverse(); } renderPagesUI(); }
+        if (pg) { pg.auto = false; if (pg.mode === 'mixed') { const [a, b, c, d] = pg.slots; pg.slots = [b, a, d, c]; } else { pg.slots.reverse(); } renderPagesUI(); }
       });
       document.getElementById('deleteActivePageBtn').addEventListener('click', () => {
         if (state.pages.length <= 1) {
@@ -1218,6 +1261,7 @@
         renderPagesUI();
       });
       document.getElementById('toggleCutGuide').addEventListener('change', renderPagesUI);
+      document.getElementById('toggleMirrorPhotos').addEventListener('change', e => { SHEET.mirrorPhotos = e.target.checked; renderPagesUI(); });
       document.getElementById('printAllPagesBtn').addEventListener('click', printAllPagesContinuously);
       document.getElementById('exportAllPdfBtn').addEventListener('click', exportAllPagesPdf);
 
