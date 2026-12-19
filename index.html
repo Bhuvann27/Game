@@ -929,7 +929,9 @@
         try {
           const bmp = await createImageBitmap(blob);
           const maxSide = 6000;
-          const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+          let scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (isIOS) scale = Math.min(scale, Math.sqrt(16000000 / (bmp.width * bmp.height))); // iOS canvas limit
           const c = document.createElement('canvas');
           c.width = Math.max(1, Math.round(bmp.width * scale));
           c.height = Math.max(1, Math.round(bmp.height * scale));
@@ -1137,6 +1139,32 @@
       }
     }
 
+    // Halves the source step by step (cached) so big phone photos (12-48 MP) are reduced
+    // to print size cleanly, without aliasing/grain from a single huge one-shot downscale.
+    function stepDownSource(photo, img, s) {
+      if (s >= 0.5) return img;
+      if (photo._dsImg !== img) { photo._dsImg = img; photo._ds = {}; }
+      let cur = 1;
+      while (s / cur < 0.5 && cur > 1 / 64) cur /= 2;
+      if (cur === 1) return img;
+      if (photo._ds[cur]) return photo._ds[cur];
+      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      let src = img, c = 1;
+      while (c > cur) {
+        c /= 2;
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(iw * c));
+        cv.height = Math.max(1, Math.round(ih * c));
+        const cx = cv.getContext('2d');
+        cx.imageSmoothingEnabled = true;
+        cx.imageSmoothingQuality = 'high';
+        cx.drawImage(src, 0, 0, cv.width, cv.height);
+        src = cv;
+      }
+      photo._ds[cur] = src;
+      return src;
+    }
+
     function drawPhotoInBox(ctx, photo, x, y, w, h, radius) {
       ctx.save();
       roundedRect(ctx, x, y, w, h, radius);
@@ -1170,7 +1198,9 @@
       ctx.rotate((rot * Math.PI) / 180);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      const tf = ctx.getTransform();
+      const devScale = baseScale * zoom * Math.hypot(tf.a, tf.b); // source px -> canvas px
+      ctx.drawImage(stepDownSource(photo, img, devScale), -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
 
@@ -1688,23 +1718,21 @@
         return;
       }
       const is4x6 = state.format === '4x6';
-      let hiResUrl = '';
-      try {
-        // True 600 DPI Lossless Print Master for A4 pieces (strip 1122x6685 px, portrait 2339x3295 px)
-        const spec = FORMAT_SPECS[is4x6 ? '4x6' : '2x6'];
-        const hiRes = document.createElement('canvas');
-        hiRes.width = spec.hiW;
-        hiRes.height = spec.hiH;
-        renderDesignToCanvas(hiRes, false);
-        hiResUrl = hiRes.toDataURL('image/png', 1.0);
-      } catch (e) {
-        // Fallback for memory-constrained mobile browsers
-        const hiRes = document.createElement('canvas');
-        const spec = FORMAT_SPECS[is4x6 ? '4x6' : '2x6'];
-        hiRes.width = Math.round(spec.hiW / 2);
-        hiRes.height = Math.round(spec.hiH / 2);
-        renderDesignToCanvas(hiRes, false);
-        hiResUrl = hiRes.toDataURL('image/png', 1.0);
+      // Lossless print master: 600 DPI first, then 450 / 300 only if the phone cannot allocate the canvas
+      const spec = FORMAT_SPECS[is4x6 ? '4x6' : '2x6'];
+      let hiResUrl = '', masterDpi = 0, masterW = 0, masterH = 0;
+      for (const sc of [1, 0.75, 0.5]) {
+        try {
+          const hiRes = document.createElement('canvas');
+          hiRes.width = Math.round(spec.hiW * sc);
+          hiRes.height = Math.round(spec.hiH * sc);
+          renderDesignToCanvas(hiRes, false);
+          const url = hiRes.toDataURL('image/png');
+          if (url && url.length > 2000) {
+            hiResUrl = url; masterDpi = Math.round(A4_LAYOUT.dpi * sc); masterW = hiRes.width; masterH = hiRes.height;
+            break;
+          }
+        } catch (e) { /* try the next lower size */ }
       }
 
       const thumb = document.createElement('canvas');
@@ -1719,6 +1747,7 @@
         themeName: getTheme().name,
         thumbUrl: thumb.toDataURL('image/png'),
         hiResDataUrl: hiResUrl,
+        masterDpi, masterW, masterH,
         copies: 2,
         squadCount: 4
       });
@@ -2187,8 +2216,9 @@
           const itemPrice = priceForCopies(it.copies, it.format);
 
           const designPayload = {
-            v: 6,
-            dpi: 600,
+            v: 7,
+            dpi: it.masterDpi || 600,
+            master: { type: 'png', lossless: true, colorSpace: 'sRGB', widthPx: it.masterW, heightPx: it.masterH },
             paper: 'A4',
             pieceMm: { w: FORMAT_SPECS[it.format].mmW, h: FORMAT_SPECS[it.format].mmH },
             event: 'AAROHA-26',
