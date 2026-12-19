@@ -179,10 +179,11 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-xl font-semibold tracking-tight text-[#1D1D1F]">Multi-Page A4 Print Queue</h2>
-                <p id="queueSummaryLine" class="text-xs text-[#6E6E73]">Each A4 page holds 4 pieces (4 strips or 4 portraits). Fill pages, then print all continuously.</p>
+                <p id="queueSummaryLine" class="text-xs text-[#6E6E73]">Each A4 page holds 4 pieces: 4 strips, 4 portraits, or a Mixed page (2 portraits + 2 strips). Fill pages, then print all continuously.</p>
               </div>
               <div class="flex items-center gap-2">
                 <button id="addPageBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#0071E3]">+ Add Page</button>
+                <button id="addMixedPageBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#0071E3]" title="One half: 2 portraits (4×6). Other half: 2 strips (2×6).">+ Mixed Page</button>
                 <button id="queueAllOrdersBtn" type="button" class="btn-primary px-3.5 py-1.5 text-xs">Auto-fill all orders</button>
                 <button id="clearAllPagesBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs text-[#FF3B30]">Clear Queue</button>
               </div>
@@ -220,7 +221,7 @@
             </div>
 
             <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900">
-              <strong>Printer settings (Canon G3012):</strong> paper A4, portrait, plain/photo paper as loaded, scale 100%, Margins: None, and untick “Headers and footers”. Each page is a full A4 image (portrait) with 4 pieces centred inside the printer’s safe area (equal 7 mm margin on all four edges, 4 mm gaps), so nothing is cut off. Strips print sideways: 196 × 67.75 mm each, 4 stacked. Make 3 horizontal cuts, then turn each strip 90° to read it upright. Portraits are 96 × 139.5 mm, 2 × 2. Set printer copies to 1 because the copy counts are already placed on the pages.
+              <strong>Printer settings (Canon G3012):</strong> paper A4, portrait, plain/photo paper as loaded, scale 100%, Margins: None, and untick “Headers and footers”. Each page is a full A4 image (portrait) with 4 pieces centred inside the printer’s safe area (equal 7 mm margin on all four edges, 4 mm gaps), so nothing is cut off. Strips print sideways: 196 × 67.75 mm each, 4 stacked. Make 3 horizontal cuts, then turn each strip 90° to read it upright. Portraits are 96 × 139.5 mm, 2 × 2. A Mixed page has 2 portraits in one half and 2 strips (stacked, sideways) in the other half. Set printer copies to 1 because the copy counts are already placed on the pages.
             </div>
 
             <!-- Continuous Print & Multi-Page PDF Export -->
@@ -273,7 +274,7 @@
       selectedOrderId: null,
       attachTarget: null, // { orderId, designIndex }
       orders: [],
-      // Each page: { id, mode: 'strips' | 'photos', slots: [SlotRef|null x 4] }
+      // Each page: { id, mode: 'strips' | 'photos' | 'mixed', mixTop: 'photos' | 'strips' (mixed only), slots: [SlotRef|null x 4] }
       // SlotRef: { orderId, designIndex, fileName, format, themeName, img, dataUrl }
       pages: [{ id: 'pg_1', mode: 'strips', slots: [null, null, null, null] }],
       activePageIdx: 0,
@@ -598,14 +599,25 @@
     //   The whole group is centred on the page. Artwork is stretched <= ~3% to fill each slot exactly.
     //   strips : 4 stacked (printed sideways), each 196 x 67.75 mm; cut 3 horizontal lines, turn each strip 90 degrees
     //   photos : 2 x 2,    each 96 x 139.5 mm
+    //   mixed  : one half of the sheet = 2 portraits side by side (96 x 139.5), other half = 2 strips stacked (196 x 67.75).
+    //            slots 0-1 = top half, slots 2-3 = bottom half; page.mixTop says which kind is on top.
     //   shiftX / shiftY (mm): optional printer calibration nudge (+X = right, +Y = down). Keep 0 unless the printed group is off-centre.
     // =========================================================================
     const SHEET = { w: 210, h: 297, side: 7, top: 7, bottom: 7, gap: 4, shiftX: 0, shiftY: 0, printDpi: 600 };
 
-    function sheetSlotRects(mode) {
+    function sheetSlotRects(mode, mixTop = 'photos') {
       const S = SHEET;
       const uw = S.w - 2 * S.side;
       const uh = S.h - S.top - S.bottom;
+      if (mode === 'mixed') {
+        const halfH = (uh - S.gap) / 2;            // 139.5 mm: exactly one portrait height = two strips + gap
+        const pw = (uw - S.gap) / 2;               // 96 mm
+        const sh = (halfH - S.gap) / 2;            // 67.75 mm
+        const x0 = S.side + S.shiftX, yTop = S.top + S.shiftY, yBot = yTop + halfH + S.gap;
+        const photoRow = yy => [0, 1].map(j => ({ x: x0 + j * (pw + S.gap), y: yy, w: pw, h: halfH, type: 'photos' }));
+        const stripPair = yy => [0, 1].map(j => ({ x: x0, y: yy + j * (sh + S.gap), w: uw, h: sh, rot: true, type: 'strips' }));
+        return mixTop === 'strips' ? [...stripPair(yTop), ...photoRow(yBot)] : [...photoRow(yTop), ...stripPair(yBot)];
+      }
       if (mode === 'photos') {
         const w = (uw - S.gap) / 2, h = (uh - S.gap) / 2;
         return [0, 1, 2, 3].map(i => ({ x: S.side + S.shiftX + (i % 2) * (w + S.gap), y: S.top + S.shiftY + Math.floor(i / 2) * (h + S.gap), w, h }));
@@ -617,9 +629,14 @@
 
     function modeForFormat(format) { return format === '4x6' ? 'photos' : 'strips'; }
     function newPage(mode = 'strips') {
-      return { id: 'pg_' + Math.random().toString(36).slice(2, 7), mode, slots: [null, null, null, null] };
+      return { id: 'pg_' + Math.random().toString(36).slice(2, 7), mode, mixTop: 'photos', slots: [null, null, null, null] };
     }
-    function modeWord(mode) { return mode === 'photos' ? 'portraits (96 × 139.5 mm)' : 'strips (196 × 67.75 mm)'; }
+    // Which kind of piece each of the 4 slots takes ('photos' | 'strips')
+    function slotTypes(page) {
+      return page.mode === 'mixed' ? sheetSlotRects('mixed', page.mixTop).map(r => r.type) : [0, 1, 2, 3].map(() => page.mode);
+    }
+    function typeWord(t) { return t === 'photos' ? 'Portrait' : 'Strip'; }
+    function modeWord(mode) { if (mode === 'mixed') return '2 portraits + 2 strips'; return mode === 'photos' ? 'portraits (96 × 139.5 mm)' : 'strips (196 × 67.75 mm)'; }
 
     function makeSlotRef(order, design) {
       return {
@@ -643,18 +660,21 @@
       if (!design.img) { showToast(`Attach ${design.fileName} first!`); return; }
       const pg = state.pages[state.activePageIdx];
       const mode = modeForFormat(design.format);
-      if (!isPageNonEmpty(pg)) pg.mode = mode;
-      if (pg.mode !== mode) { showToast(`Page ${state.activePageIdx + 1} holds ${modeWord(pg.mode)}. Add a new page for this design.`); return; }
+      if (pg.mode !== 'mixed') {
+        if (!isPageNonEmpty(pg)) pg.mode = mode;
+        if (pg.mode !== mode) { showToast(`Page ${state.activePageIdx + 1} holds ${modeWord(pg.mode)}. Use “Convert to Mixed” on this page, or add a new page.`); return; }
+      }
       const ref = makeSlotRef(order, design);
+      const types = slotTypes(pg);
       if (how === 'fill') {
-        pg.slots = [0, 1, 2, 3].map(() => ({ ...ref }));
+        pg.slots = pg.slots.map((x, k) => types[k] === mode ? { ...ref } : x);
       } else {
-        const i = pg.slots.findIndex(x => !x);
-        if (i < 0) { showToast('This page is full (4 of 4). Add a new page.'); return; }
+        const i = pg.slots.findIndex((x, k) => !x && types[k] === mode);
+        if (i < 0) { showToast(pg.mode === 'mixed' ? `No free ${typeWord(mode).toLowerCase()} slot on this mixed page.` : 'This page is full (4 of 4). Add a new page.'); return; }
         pg.slots[i] = ref;
       }
       renderPagesUI();
-      showToast(`Placed ${design.fileName} on Page ${state.activePageIdx + 1} (${how === 'fill' ? 'all 4 slots' : 'next free slot'})`);
+      showToast(`Placed ${design.fileName} on Page ${state.activePageIdx + 1} (${how === 'fill' ? (pg.mode === 'mixed' ? 'all ' + typeWord(mode).toLowerCase() + ' slots' : 'all 4 slots') : 'next free slot'})`);
     }
 
     function appendDesignCopies(order, design) {
@@ -665,13 +685,19 @@
       for (let i = 0; i < count; i++) {
         let target = null, free = -1;
         for (const p of state.pages) {
+          if (p.mode === 'mixed') {
+            const ty = slotTypes(p);
+            const mi = p.slots.findIndex((x, k) => !x && ty[k] === mode);
+            if (mi >= 0) { target = p; free = mi; break; }
+            continue;
+          }
           if (p.mode === mode || !isPageNonEmpty(p)) {
             const fi = p.slots.findIndex(x => !x);
             if (fi >= 0) { target = p; free = fi; break; }
           }
         }
         if (!target) { target = newPage(mode); state.pages.push(target); free = 0; }
-        target.mode = mode;
+        if (target.mode !== 'mixed') target.mode = mode;
         target.slots[free] = { ...ref };
       }
       return count;
@@ -708,7 +734,7 @@
       ctx.fillRect(0, 0, W, H);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      const rects = sheetSlotRects(page.mode);
+      const rects = sheetSlotRects(page.mode, page.mixTop);
       page.slots.forEach((ref, i) => {
         if (!ref || !ref.img) return;
         const r = rects[i];
@@ -938,32 +964,72 @@
 
       // Slot Controls for Active Page (4 slots)
       const slotBox = document.getElementById('activePageSlotControls');
-      const word = activePage.mode === 'photos' ? 'Portrait' : 'Strip';
+      const types = slotTypes(activePage);
+      const isMixed = activePage.mode === 'mixed';
       const empty = !isPageNonEmpty(activePage);
+      const pill = (attr, val, on, label) => `<button type="button" ${attr}="${val}" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${on ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#1D1D1F]'}">${label}</button>`;
+      const heading = isMixed
+        ? `Page ${state.activePageIdx + 1} · A4 · Mixed · 2 × Portrait (96 × 139.5 mm) + 2 × Strip (196 × 67.75 mm)`
+        : `Page ${state.activePageIdx + 1} · A4 · 4 × ${typeWord(activePage.mode)}s · ${activePage.mode === 'photos' ? '96 × 139.5 mm' : '196 × 67.75 mm'}`;
+      const filledCount = activePage.slots.filter(Boolean).length;
+      const modeBtns = empty
+        ? pill('data-set-mode', 'strips', activePage.mode === 'strips', 'Strips') + pill('data-set-mode', 'photos', activePage.mode === 'photos', 'Portraits') + pill('data-set-mode', 'mixed', isMixed, 'Mixed (2 + 2)')
+        : (!isMixed && filledCount <= 2 ? `<button type="button" data-set-mode="mixed" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#0071E3]/10 text-[#0071E3]">Convert to Mixed</button>` : '');
+      const mixedBar = isMixed ? `
+        <div class="flex items-center gap-1.5 text-[10px] font-semibold text-[#6E6E73]">
+          <span>Top half:</span>
+          ${pill('data-mix-top', 'photos', activePage.mixTop === 'photos', '2 Portraits')}
+          ${pill('data-mix-top', 'strips', activePage.mixTop === 'strips', '2 Strips')}
+          <span class="ml-1 font-normal">(other half gets the other size)</span>
+        </div>` : '';
+      const counters = { photos: 0, strips: 0 };
       slotBox.innerHTML = `
-        <div class="flex items-center justify-between gap-2 text-[11px]">
-          <div class="font-bold uppercase text-[#0071E3]">Page ${state.activePageIdx + 1} · A4 · 4 × ${word}${word === 'Strip' ? 's' : 's'} · ${activePage.mode === 'photos' ? '96 × 139.5 mm' : '196 × 67.75 mm'}</div>
-          ${empty ? `<div class="flex gap-1">
-            <button type="button" data-set-mode="strips" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${activePage.mode === 'strips' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#1D1D1F]'}">Strips</button>
-            <button type="button" data-set-mode="photos" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${activePage.mode === 'photos' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#1D1D1F]'}">Portraits</button>
-          </div>` : ''}
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="font-bold uppercase text-[#0071E3]">${heading}</div>
+          <div class="flex flex-wrap gap-1">${modeBtns}</div>
         </div>
+        ${mixedBar}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          ${activePage.slots.map((ref, i) => `
-            <div class="rounded-2xl bg-white/90 border border-black/[0.07] p-2.5 flex items-center justify-between gap-1.5">
+          ${activePage.slots.map((ref, i) => {
+            const t = types[i]; const n = ++counters[t];
+            return `
+            <div class="rounded-2xl ${isMixed ? (t === 'photos' ? 'bg-[#EEF5FF]' : 'bg-[#F3FBF4]') : 'bg-white/90'} border border-black/[0.07] p-2.5 flex items-center justify-between gap-1.5">
               <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase text-[#6E6E73]">${word} ${i + 1}</div>
+                <div class="text-[10px] font-bold uppercase text-[#6E6E73]">${typeWord(t)} ${n}</div>
                 <div class="font-semibold text-[#1D1D1F] truncate mt-0.5">${ref ? ref.fileName : 'Empty'}</div>
               </div>
               ${ref ? `<button type="button" data-rm-slot="${i}" class="px-2 py-0.5 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] font-semibold text-[10px] shrink-0">✕</button>` : ''}
-            </div>`).join('')}
+            </div>`; }).join('')}
         </div>
       `;
       slotBox.querySelectorAll('[data-rm-slot]').forEach(b => b.addEventListener('click', () => {
         activePage.slots[Number(b.dataset.rmSlot)] = null; renderPagesUI();
       }));
       slotBox.querySelectorAll('[data-set-mode]').forEach(b => b.addEventListener('click', () => {
-        activePage.mode = b.dataset.setMode; renderPagesUI();
+        const m = b.dataset.setMode;
+        if (m === 'mixed' && activePage.mode !== 'mixed' && !empty) {
+          // convert a page that already holds up to 2 pieces: keep them in the slots of their own kind
+          const refs = activePage.slots.filter(Boolean);
+          const kind = activePage.mode;
+          activePage.mode = 'mixed'; activePage.mixTop = 'photos';
+          const ty = slotTypes(activePage);
+          const idx = ty.map((t, k) => t === kind ? k : -1).filter(k => k >= 0);
+          activePage.slots = [null, null, null, null];
+          refs.forEach((r, k) => { activePage.slots[idx[k]] = r; });
+          showToast('Page converted to Mixed: add the other size in the free half.');
+        } else {
+          activePage.mode = m;
+        }
+        renderPagesUI();
+      }));
+      slotBox.querySelectorAll('[data-mix-top]').forEach(b => b.addEventListener('click', () => {
+        const want = b.dataset.mixTop;
+        if (activePage.mixTop !== want) {
+          const [a, b2, c, d] = activePage.slots;
+          activePage.slots = [c, d, a, b2]; // swap halves so every piece stays in its own kind of slot
+          activePage.mixTop = want;
+        }
+        renderPagesUI();
       }));
 
       // Draw Active Page Canvas + on-screen outlines (never printed)
@@ -972,7 +1038,7 @@
       const guides = document.getElementById('cutGuides');
       const showGuide = document.getElementById('toggleCutGuide').checked;
       guides.classList.toggle('hidden', !showGuide);
-      guides.innerHTML = sheetSlotRects(activePage.mode).map(r =>
+      guides.innerHTML = sheetSlotRects(activePage.mode, activePage.mixTop).map(r =>
         `<div style="position:absolute;left:${r.x / SHEET.w * 100}%;top:${r.y / SHEET.h * 100}%;width:${r.w / SHEET.w * 100}%;height:${r.h / SHEET.h * 100}%;border:1px dashed rgba(0,113,227,.75);box-sizing:border-box"></div>`
       ).join('');
       document.getElementById('swapPageSidesBtn').classList.toggle('hidden', empty);
@@ -995,7 +1061,7 @@
           <img src="${thumbUrl}" alt="Page ${i + 1}" class="w-full h-28 object-contain rounded bg-white border border-black/[0.06]" />
           <div class="mt-1 flex items-center justify-between text-[10px] font-bold text-[#1D1D1F]">
             <span>Page ${i + 1}</span>
-            <span class="text-[#6E6E73]">${pg.mode === 'photos' ? '4 × Photo' : '4 × Strip'}</span>
+            <span class="text-[#6E6E73]">${pg.mode === 'mixed' ? '2P + 2S' : (pg.mode === 'photos' ? '4 × Photo' : '4 × Strip')}</span>
           </div>
         `;
         card.addEventListener('click', () => { state.activePageIdx = i; renderPagesUI(); });
@@ -1131,6 +1197,7 @@
       });
 
       document.getElementById('addPageBtn').addEventListener('click', () => addBlankPage(true, 'strips'));
+      document.getElementById('addMixedPageBtn').addEventListener('click', () => addBlankPage(true, 'mixed'));
       document.getElementById('queueAllOrdersBtn').addEventListener('click', queueAllAttachedDesigns);
       document.getElementById('clearAllPagesBtn').addEventListener('click', () => {
         state.pages = [newPage('strips')];
@@ -1139,7 +1206,7 @@
       });
       document.getElementById('swapPageSidesBtn').addEventListener('click', () => {
         const pg = state.pages[state.activePageIdx];
-        if (pg) { pg.slots.reverse(); renderPagesUI(); }
+        if (pg) { if (pg.mode === 'mixed') { const [a, b, c, d] = pg.slots; pg.slots = [b, a, d, c]; } else { pg.slots.reverse(); } renderPagesUI(); }
       });
       document.getElementById('deleteActivePageBtn').addEventListener('click', () => {
         if (state.pages.length <= 1) {
