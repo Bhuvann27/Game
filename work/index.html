@@ -114,17 +114,16 @@
 
         <div class="space-y-2 text-left">
           <label class="block text-[11px] font-semibold text-[#6E6E73]">Operator email</label>
-          <input id="operatorEmailInput" type="email" autocomplete="username" value="bnonlyuser@gmail.com" class="w-full rounded-xl bg-white border border-black/10 px-3.5 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
-          <button id="sendOperatorOtpBtn" type="button" class="btn-secondary w-full py-2.5 text-xs">Send secure login code</button>
-          <label class="block text-[11px] font-semibold text-[#6E6E73] pt-1">Email verification code</label>
-          <input id="operatorOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter email code" class="w-full rounded-xl bg-white border border-black/10 px-3.5 py-3 text-sm tracking-[0.25em] text-center focus:outline-none focus:border-[#0071E3]" />
-          <button id="verifyOperatorOtpBtn" type="button" class="btn-secondary w-full py-2.5 text-xs">Verify operator email</button>
+          <input id="operatorEmailInput" type="email" autocomplete="username" value="anise.operations@gmail.com" class="w-full rounded-xl bg-white border border-black/10 px-3.5 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
+          <label class="block text-[11px] font-semibold text-[#6E6E73] pt-1">Operator password</label>
+          <input id="operatorPasswordInput" type="password" autocomplete="current-password" placeholder="Enter operator password" class="w-full rounded-xl bg-white border border-black/10 px-3.5 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
+          <button id="operatorLoginBtn" type="button" class="btn-secondary w-full py-2.5 text-xs">Sign in securely</button>
         </div>
         <form id="unlockForm" class="space-y-3 pt-2">
           <input id="passcodeInput" type="password" value="AAROHA-26-MIMS" placeholder="Station passcode" class="w-full rounded-2xl bg-white border border-black/10 px-4 py-3 text-sm text-center font-medium tracking-wider focus:outline-none focus:border-[#0071E3]" />
           <button type="submit" class="btn-primary w-full py-3 text-sm">Unlock Workstation</button>
         </form>
-        <p class="text-[11px] text-[#6E6E73]">Both email verification and the station passcode are required.</p>
+        <p class="text-[11px] text-[#6E6E73]">Your authorised operator account and the station passcode are required.</p>
       </div>
     </main>
 
@@ -288,31 +287,19 @@
       state.operatorSession = session;
     });
 
-    async function sendOperatorOtp() {
-      const email = document.getElementById('operatorEmailInput').value.trim().toLowerCase();
-      if (email !== 'bnonlyuser@gmail.com') {
-        showToast('This email is not authorised for the print station.');
-        return;
-      }
-      const { error } = await supabaseClient.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: false }
-      });
-      if (error) throw error;
-      showToast('Login code sent. Check the operator email inbox.');
-    }
+    const OPERATOR_EMAIL = 'anise.operations@gmail.com';
 
-    async function verifyOperatorOtp() {
+    async function loginOperator() {
       const email = document.getElementById('operatorEmailInput').value.trim().toLowerCase();
-      const token = document.getElementById('operatorOtpInput').value.trim();
-      if (email !== 'bnonlyuser@gmail.com' || !token) {
-        showToast('Enter the authorised email and the code sent to it.');
+      const password = document.getElementById('operatorPasswordInput').value;
+      if (email !== OPERATOR_EMAIL || !password) {
+        showToast('Enter the authorised operator email and password.');
         return;
       }
-      const { data, error } = await supabaseClient.auth.verifyOtp({ email, token, type: 'email' });
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
       state.operatorSession = data.session;
-      showToast('Operator email verified.');
+      showToast('Operator signed in successfully.');
     }
 
     function startRealtimeSync() {
@@ -327,7 +314,7 @@
 
     async function unlockStation() {
       const code = document.getElementById('passcodeInput').value.trim();
-      if (!state.operatorSession || state.operatorSession.user?.email?.toLowerCase() !== 'bnonlyuser@gmail.com') {
+      if (!state.operatorSession || state.operatorSession.user?.email?.toLowerCase() !== OPERATOR_EMAIL) {
         showToast('Verify the operator email first.');
         return;
       }
@@ -1078,13 +1065,9 @@
       const { data: sessionData } = await supabaseClient.auth.getSession();
       state.operatorSession = sessionData.session;
 
-      document.getElementById('sendOperatorOtpBtn').addEventListener('click', async () => {
-        try { await sendOperatorOtp(); }
-        catch (e) { console.error(e); showToast('Could not send login code. Check Supabase Auth email settings.'); }
-      });
-      document.getElementById('verifyOperatorOtpBtn').addEventListener('click', async () => {
-        try { await verifyOperatorOtp(); }
-        catch (e) { console.error(e); showToast('Email verification failed. Check the code and try again.'); }
+      document.getElementById('operatorLoginBtn').addEventListener('click', async () => {
+        try { await loginOperator(); }
+        catch (e) { console.error(e); showToast('Login failed. Check the operator email and password.'); }
       });
       document.getElementById('unlockForm').addEventListener('submit', async (e) => {
         e.preventDefault();
