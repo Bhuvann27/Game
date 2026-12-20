@@ -369,7 +369,8 @@
     async function sendAnalyticsOtp() {
       const btn=analyticsEl('analyticsSendOtpBtn');btn.disabled=true;btn.textContent='Sending code…';analyticsSetStatus('Requesting a secure one-time code…',false);
       try{
-        const res=await fetch(ANALYTICS_CONFIG.url+'/auth/v1/otp',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey},body:JSON.stringify({email:ANALYTICS_CONFIG.email,create_user:false})});
+        const authRedirect='https://mytrippy.in/work/';
+        const res=await fetch(ANALYTICS_CONFIG.url+'/auth/v1/otp?redirect_to='+encodeURIComponent(authRedirect),{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey},body:JSON.stringify({email:ANALYTICS_CONFIG.email,create_user:false})});
         const body=await res.json().catch(function(){return {};});
         if(!res.ok)throw new Error(body.msg||body.message||body.error_description||'Could not send the email code.');
         analyticsEl('analyticsOtpPanel').classList.remove('hidden');analyticsSetStatus('Code sent. Check the authorized inbox and enter the 6-digit code.',false);analyticsEl('analyticsOtpInput').focus();
