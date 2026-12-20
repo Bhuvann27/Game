@@ -429,7 +429,14 @@
         analyticsMetric('Paid revenue',analyticsMoney(s.paid_revenue_inr),(s.paid_orders||0)+' paid orders'),
         analyticsMetric('Pending payment',s.pending_payment_orders||0,'Awaiting counter payment'),
         analyticsMetric('Pending print',s.pending_print_orders||0,(s.printed_orders||0)+' already printed'),
-        analyticsMetric('Order conversion',Number(s.order_conversion_percent||0).toFixed(1)+'%','Orders ÷ unique visitors')
+        analyticsMetric('Added design to cart',s.design_added_sessions||0,'Unique sessions'),
+        analyticsMetric('Upload failures',s.upload_failed_sessions||0,'Unique sessions'),
+        analyticsMetric('Tracked order sessions',s.tracked_orders||0,'Since tracking launched'),
+        analyticsMetric('WhatsApp opens',s.whatsapp_sessions||0,'Unique sessions'),
+        analyticsMetric('Total designs',s.total_designs||0,'Across recorded orders'),
+        analyticsMetric('Average order value',analyticsMoney(s.average_order_value_inr),'Per order'),
+        analyticsMetric('Average session',((Number(s.average_session_seconds||0)/60).toFixed(1))+' min','Recorded session exits'),
+        analyticsMetric('Order conversion',Number(s.order_conversion_percent||0).toFixed(1)+'%','Tracked orders ÷ unique visitors')
       ].join('');
       const funnel=data.funnel||[], funnelMax=funnel.length?Number(funnel[0].sessions||0):0;
       analyticsEl('analyticsFunnel').innerHTML=funnel.length?funnel.map(function(x){return analyticsProgress(x.label,Number(x.sessions||0),funnelMax);}).join(''):'<p class="text-xs text-[#6E6E73]">No funnel events recorded yet.</p>';
