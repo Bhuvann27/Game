@@ -55,3 +55,10 @@ Print station prints each page as a full A4 image (`@page` A4, margin 0, no head
 
 - Booth wording: "Initiate Order" button, "Order Initiated" badge/toast (never "placed").
 - Step 1 is a highlighted green card with a pulsing WhatsApp button and a 3-step guide: Attach -> Document -> Recent -> pick the .txt file -> Send. The WhatsApp pop-up repeats the same guide with the exact file name(s) after WhatsApp opens.
+
+## Photo upload + WhatsApp hand-off update
+
+- Uploads accept any image: HEIC/HEIF/HIF are detected by extension, MIME type or file header. The browser's own decoder is tried first (iPhone Safari reads HEIC natively); if that fails, heic2any converts it to JPEG (loaded from jsDelivr, then unpkg as backup).
+- After "Initiate Order" a pop-up counts 5-4-3-2-1 with an illustration of the .txt file and the path Attach -> Document -> Recent. At 0 the .txt file(s) are saved and WhatsApp opens (`whatsapp://` on phones, so the booth page stays open; `wa.me` in a new tab on desktop).
+- iPhone: Safari asks to confirm every download and blocks pop-ups opened from timers, so on iPhone the pop-up saves the file, then waits for the student to tap "Open WhatsApp" (a real link, so the WhatsApp app opens). "Save .txt file again" and "Share file via..." (when the browser supports it) are fallbacks.
+- The green "Download File & Open WhatsApp" button runs the same flow without the wait.
