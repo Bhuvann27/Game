@@ -4,6 +4,7 @@
 - `/work/` — operator print station
 - `supabase/schema.sql` — AAROHA order and analytics schema
 - `supabase/migrations/20261220155018_aaroha_funnel_analytics.sql` — funnel tracking and operator-only analytics RPC
+- `supabase/migrations/20261220155421_aaroha_analytics_quality_metrics.sql` — session duration and accurate tracked-order conversion metrics
 
 Supabase project: `czvkpmdvaoochgmkhzjt` (Mumbai). The database stores metadata only. PNG artwork remains in the browser, encrypted as AES-256-GCM .txt files for WhatsApp transfer.
 
