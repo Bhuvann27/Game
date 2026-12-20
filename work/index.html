@@ -454,6 +454,16 @@
       if (lower.endsWith('.txt') || lower.endsWith('.aaroha') || file.type === 'text/plain' || file.type === 'application/octet-stream') {
         const text = await file.text();
         payload = await decryptEnvelope(text, state.passcode);
+        if (Array.isArray(payload.designs) && payload.designs.length) {
+          // v8 order file: one .txt holding every design of the order
+          let last = null;
+          for (const d of payload.designs) {
+            const subImg = await loadImgFromDataUrl(d.stripPng);
+            const sub = Object.assign({}, payload, d, { designs: undefined, orderTotalINR: payload.orderTotalINR });
+            last = await registerDesign(sub, subImg, d.stripPng, file.name, null);
+          }
+          return last;
+        }
         dataUrl = payload.stripPng || (payload.items && payload.items[0] && payload.items[0].stripPng);
         if (!dataUrl) throw new Error('No image inside encrypted file');
         img = await loadImgFromDataUrl(dataUrl);
@@ -469,6 +479,11 @@
         throw new Error('Unsupported file type');
       }
 
+      return await registerDesign(payload, img, dataUrl, file.name, forcedTarget);
+    }
+
+    function registerDesign(payload, img, dataUrl, fileNameIn, forcedTarget) {
+      const file = { name: fileNameIn };
       const parsed = parseOrderFromFileName(file.name);
       const orderId = (forcedTarget && forcedTarget.orderId) || (payload && payload.orderId) || parsed.orderId || ('ORD-' + Math.random().toString(36).slice(2, 6).toUpperCase());
       const designIndex = (forcedTarget && forcedTarget.designIndex) || (payload && payload.designIndex) || parsed.designIndex || 1;
