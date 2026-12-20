@@ -110,6 +110,7 @@
 
         <div id="headerControls" class="hidden items-center gap-2 shrink-0">
           <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">TEMPORARY LOCAL MODE</span>
+          <button id="analyticsBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5"><span>▥</span> Analytics</button>
           <button id="refreshSupabaseBtn" type="button" class="hidden">Sync</button>
           <button id="openSupabaseModalBtn" type="button" class="hidden">Sync settings</button>
           <button id="lockStationBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs">Exit</button>
@@ -257,6 +258,40 @@
     </main>
   </div>
 
+
+  <div id="analyticsModal" class="hidden fixed inset-0 z-[90] overflow-y-auto bg-[#F5F5F7]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+      <header class="sticky top-0 z-10 -mx-3 sm:-mx-6 px-3 sm:px-6 py-3 bg-white/90 backdrop-blur-xl border-b border-black/[0.06] flex items-center justify-between gap-3">
+        <div class="min-w-0"><p class="text-[10px] uppercase tracking-[0.16em] font-bold text-[#0071E3]">AAROHA-26</p><h2 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#1D1D1F]">Photo Booth Analytics</h2></div>
+        <div class="flex items-center gap-2 shrink-0"><button id="analyticsRefreshBtn" type="button" class="hidden btn-secondary px-3 py-2 text-xs">Refresh</button><button id="analyticsCloseBtn" type="button" class="rounded-full bg-black/[0.06] px-3 py-2 text-xs font-semibold text-[#1D1D1F]">Close ✕</button></div>
+      </header>
+      <section id="analyticsAuthPanel" class="max-w-md mx-auto mt-8 apple-glass rounded-[26px] p-5 sm:p-7 space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center text-2xl">▥</div>
+        <div><h3 class="text-lg font-semibold text-[#1D1D1F]">Operator verification</h3><p class="text-xs text-[#6E6E73] mt-1 leading-relaxed">Analytics is protected separately from the temporary print desk. Send a one-time code to the authorized operator email, then enter it below.</p></div>
+        <div class="rounded-xl bg-white/80 border border-black/[0.07] p-3"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Authorized account</p><p class="text-sm font-semibold text-[#1D1D1F] mt-1">bnonlyuser@gmail.com</p></div>
+        <button id="analyticsSendOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Send one-time code</button>
+        <div id="analyticsOtpPanel" class="hidden space-y-2"><label for="analyticsOtpInput" class="block text-xs font-semibold text-[#1D1D1F]">6-digit email code</label><input id="analyticsOtpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code" class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-center text-xl tracking-[0.35em] font-semibold focus:outline-none focus:border-[#0071E3]" /><button id="analyticsVerifyOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Verify and open analytics</button></div>
+        <p id="analyticsAuthStatus" role="status" class="text-xs text-[#6E6E73] min-h-4"></p>
+      </section>
+      <section id="analyticsDashboard" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs text-[#6E6E73]">Live data from the AAROHA Supabase backend</p><p id="analyticsWindowLabel" class="text-[11px] font-semibold text-[#1D1D1F] mt-0.5">Last 7 days</p></div>
+          <div class="flex flex-wrap items-center gap-1.5"><button type="button" data-analytics-range="24h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">24 hours</button><button type="button" data-analytics-range="7d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">7 days</button><button type="button" data-analytics-range="30d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">30 days</button><button type="button" data-analytics-range="all" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">All time</button><button id="analyticsSignOutBtn" type="button" class="px-3 py-2 rounded-full text-xs font-semibold text-[#B42318] bg-red-50">Sign out</button></div>
+        </div>
+        <div id="analyticsLoading" class="hidden rounded-2xl bg-white p-5 text-sm text-[#6E6E73]">Loading analytics from Supabase…</div><p id="analyticsDataStatus" class="text-xs text-[#6E6E73]"></p>
+        <div id="analyticsMetrics" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5"></div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Visitor-to-order funnel</h3><p class="text-[11px] text-[#6E6E73]">Unique sessions reaching each action</p></div><div id="analyticsFunnel" class="space-y-3"></div></section>
+          <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Sections reached</h3><p class="text-[11px] text-[#6E6E73]">How far visitors moved through the booth</p></div><div id="analyticsSections" class="space-y-3"></div></section>
+        </div>
+        <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Daily activity</h3><p class="text-[11px] text-[#6E6E73]">Page visits, upload starts and orders</p></div><div class="flex flex-wrap gap-3 text-[10px] font-semibold text-[#6E6E73]"><span>● Visits</span><span class="text-[#D69B2D]">● Upload starts</span><span class="text-[#16A36A]">● Orders</span></div><div id="analyticsDaily" class="space-y-2"></div></section>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Traffic sources</h3><div id="analyticsSources" class="space-y-2"></div></section><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Device breakdown</h3><div id="analyticsDevices" class="space-y-2"></div></section></div>
+        <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Recent orders</h3><p class="text-[11px] text-[#6E6E73]">Order ID, value, copies, payment and print status. No student contact details.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[650px]"><thead class="text-[10px] uppercase tracking-wider text-[#6E6E73] border-b border-black/10"><tr><th class="py-2 pr-3">Order</th><th class="py-2 pr-3">Time</th><th class="py-2 pr-3">Designs</th><th class="py-2 pr-3">Copies</th><th class="py-2 pr-3">Value</th><th class="py-2 pr-3">Payment</th><th class="py-2">Print</th></tr></thead><tbody id="analyticsOrders"></tbody></table></div></section>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4"><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Event breakdown</h3><div id="analyticsEvents" class="space-y-2"></div></section><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Latest visitor activity</h3><div id="analyticsRecentEvents" class="space-y-2 max-h-80 overflow-y-auto"></div></section></div>
+        <p class="text-[10px] leading-relaxed text-[#6E6E73] px-1">Visitor and upload tracking begins only after this analytics update goes live. Existing orders remain available for historical order totals, but older visits and upload steps were never recorded and cannot be recreated.</p>
+      </section>
+    </div>
+  </div>
+
   <!-- Supabase Sync Config Modal -->
   <div id="supabaseModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
     <div class="apple-glass rounded-[26px] max-w-md w-full p-6 space-y-4">
@@ -300,6 +335,132 @@
       operatorSession: null
     };
     let realtimeChannel = null;
+
+    const ANALYTICS_CONFIG = {
+      url: 'https://czvkpmdvaoochgmkhzjt.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6dmtwbWR2YW9vY2hnbWtoemp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1ODE1OTIsImV4cCI6MjEwODE1NzU5Mn0.U8LQPAJXVewAqs7LFgydAyFZxlGtA6Qfm05MPC0JOnQ',
+      email: 'bnonlyuser@gmail.com'
+    };
+    const analyticsState = { token: null, range: '7d', data: null };
+    function analyticsEl(id) { return document.getElementById(id); }
+    function analyticsEscape(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]);
+      });
+    }
+    function analyticsDate(value, withTime) {
+      if (!value) return '—';
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return '—';
+      return d.toLocaleString('en-IN', withTime ? {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'} : {day:'2-digit',month:'short',year:'numeric'});
+    }
+    function analyticsMoney(value) { return '₹' + Number(value || 0).toLocaleString('en-IN',{maximumFractionDigits:0}); }
+    function analyticsSetStatus(message,error) {
+      const el=analyticsEl('analyticsAuthStatus');
+      if(el){el.textContent=message||'';el.className='text-xs min-h-4 '+(error?'text-red-600':'text-[#6E6E73]');}
+    }
+    function openAnalytics() {
+      analyticsEl('analyticsModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      if(analyticsState.token) loadAnalytics();
+      else {analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsDashboard').classList.add('hidden');analyticsSetStatus('',false);}
+    }
+    function closeAnalytics() {analyticsEl('analyticsModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
+    async function sendAnalyticsOtp() {
+      const btn=analyticsEl('analyticsSendOtpBtn');btn.disabled=true;btn.textContent='Sending code…';analyticsSetStatus('Requesting a secure one-time code…',false);
+      try{
+        const res=await fetch(ANALYTICS_CONFIG.url+'/auth/v1/otp',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey},body:JSON.stringify({email:ANALYTICS_CONFIG.email,create_user:false})});
+        const body=await res.json().catch(function(){return {};});
+        if(!res.ok)throw new Error(body.msg||body.message||body.error_description||'Could not send the email code.');
+        analyticsEl('analyticsOtpPanel').classList.remove('hidden');analyticsSetStatus('Code sent. Check the authorized inbox and enter the 6-digit code.',false);analyticsEl('analyticsOtpInput').focus();
+      }catch(e){analyticsSetStatus(e.message||'Could not send the code. Try again.',true);}
+      finally{btn.disabled=false;btn.textContent='Resend one-time code';}
+    }
+    async function verifyAnalyticsOtp() {
+      const input=analyticsEl('analyticsOtpInput');const token=String(input.value||'').replace(/\D/g,'');
+      if(token.length!==6){analyticsSetStatus('Enter the complete 6-digit code.',true);input.focus();return;}
+      const btn=analyticsEl('analyticsVerifyOtpBtn');btn.disabled=true;btn.textContent='Verifying…';
+      try{
+        const res=await fetch(ANALYTICS_CONFIG.url+'/auth/v1/verify',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey},body:JSON.stringify({email:ANALYTICS_CONFIG.email,token:token,type:'email'})});
+        const body=await res.json().catch(function(){return {};});
+        if(!res.ok)throw new Error(body.msg||body.message||body.error_description||'The code is invalid or expired.');
+        if(!body.access_token||!body.user||body.user.email!==ANALYTICS_CONFIG.email)throw new Error('This account is not authorized for AAROHA analytics.');
+        analyticsState.token=body.access_token;analyticsEl('analyticsAuthPanel').classList.add('hidden');analyticsEl('analyticsDashboard').classList.remove('hidden');analyticsEl('analyticsRefreshBtn').classList.remove('hidden');await loadAnalytics();
+      }catch(e){analyticsSetStatus(e.message||'Verification failed.',true);}
+      finally{btn.disabled=false;btn.textContent='Verify and open analytics';}
+    }
+    function analyticsWindow(){
+      const end=new Date();let start=new Date('2000-01-01T00:00:00.000Z');
+      if(analyticsState.range==='24h')start=new Date(end.getTime()-86400000);
+      else if(analyticsState.range==='7d')start=new Date(end.getTime()-7*86400000);
+      else if(analyticsState.range==='30d')start=new Date(end.getTime()-30*86400000);
+      return {since:start.toISOString(),until:end.toISOString()};
+    }
+    async function loadAnalytics(){
+      if(!analyticsState.token)return;
+      analyticsEl('analyticsLoading').classList.remove('hidden');analyticsEl('analyticsDataStatus').textContent='Fetching secure analytics…';
+      const win=analyticsWindow();
+      try{
+        const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/get_aaroha_analytics',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+analyticsState.token},body:JSON.stringify({p_since:win.since,p_until:win.until})});
+        const body=await res.json().catch(function(){return {};});
+        if(!res.ok){if(res.status===401||res.status===403){analyticsState.token=null;analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsDashboard').classList.add('hidden');}throw new Error(body.message||body.details||body.hint||'Could not load analytics. Check operator access.');}
+        analyticsState.data=body;renderAnalytics(body);analyticsEl('analyticsDataStatus').textContent='Updated '+analyticsDate(body.generated_at,true)+' · Connected to Supabase';
+      }catch(e){analyticsEl('analyticsDataStatus').textContent=e.message||'Analytics could not be loaded.';}
+      finally{analyticsEl('analyticsLoading').classList.add('hidden');}
+    }
+    function analyticsMetric(label,value,note){
+      return '<div class="rounded-2xl bg-white/90 border border-black/[0.06] p-3.5 shadow-sm"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">'+analyticsEscape(label)+'</p><p class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#1D1D1F] mt-1 tabular-nums">'+analyticsEscape(value)+'</p><p class="text-[10px] text-[#6E6E73] mt-1">'+analyticsEscape(note||'')+'</p></div>';
+    }
+    function analyticsProgress(label,count,max){
+      const width=max>0?Math.max(0,Math.min(100,count/max*100)):0;
+      return '<div><div class="flex justify-between gap-2 text-xs mb-1.5"><span class="text-[#4B5563]">'+analyticsEscape(label)+'</span><strong class="text-[#1D1D1F] tabular-nums">'+analyticsEscape(count)+'</strong></div><div class="h-2 rounded-full bg-black/[0.06] overflow-hidden"><div class="h-full rounded-full bg-[#0071E3]" style="width:'+width.toFixed(1)+'%"></div></div></div>';
+    }
+    function renderAnalytics(data){
+      const s=data.summary||{};
+      analyticsEl('analyticsMetrics').innerHTML=[
+        analyticsMetric('Unique visitors',s.visitors||0,'Distinct browsers'),
+        analyticsMetric('Visits / sessions',s.sessions||0,(s.page_views||0)+' page views'),
+        analyticsMetric('Started photo upload',s.upload_started_sessions||0,(s.upload_attempts||0)+' upload attempts'),
+        analyticsMetric('Uploaded photos',s.photo_uploaded_sessions||0,(s.photos_uploaded||0)+' successful photos'),
+        analyticsMetric('Reached cart',s.cart_sessions||0,'Unique sessions'),
+        analyticsMetric('Started checkout',s.checkout_sessions||0,'Order button tapped'),
+        analyticsMetric('Orders created',s.orders||0,(s.total_copies||0)+' requested copies'),
+        analyticsMetric('Order value',analyticsMoney(s.order_value_inr),'Orders in selected period'),
+        analyticsMetric('Paid revenue',analyticsMoney(s.paid_revenue_inr),(s.paid_orders||0)+' paid orders'),
+        analyticsMetric('Pending payment',s.pending_payment_orders||0,'Awaiting counter payment'),
+        analyticsMetric('Pending print',s.pending_print_orders||0,(s.printed_orders||0)+' already printed'),
+        analyticsMetric('Order conversion',Number(s.order_conversion_percent||0).toFixed(1)+'%','Orders ÷ unique visitors')
+      ].join('');
+      const funnel=data.funnel||[], funnelMax=funnel.length?Number(funnel[0].sessions||0):0;
+      analyticsEl('analyticsFunnel').innerHTML=funnel.length?funnel.map(function(x){return analyticsProgress(x.label,Number(x.sessions||0),funnelMax);}).join(''):'<p class="text-xs text-[#6E6E73]">No funnel events recorded yet.</p>';
+      const labels={'welcome':'Welcome / format selection','photo:0':'Photo 1 upload','photo:1':'Photo 2 upload','photo:2':'Photo 3 upload','style':'Style Studio','cart':'Cart','confirmed':'Order confirmation'};
+      const sections=data.sections||[], sectionMax=sections.length?Math.max.apply(null,sections.map(function(x){return Number(x.sessions||0);})):0;
+      analyticsEl('analyticsSections').innerHTML=sections.length?sections.map(function(x){return analyticsProgress(labels[x.route]||x.route,Number(x.sessions||0),sectionMax);}).join(''):'<p class="text-xs text-[#6E6E73]">Section tracking starts with new visits after this update.</p>';
+      const daily=data.daily||[], dailyMax=daily.length?Math.max(1,...daily.map(function(x){return Math.max(Number(x.visits||0),Number(x.upload_sessions||0),Number(x.orders||0));})):1;
+      analyticsEl('analyticsDaily').innerHTML=daily.length?daily.map(function(x){
+        return '<div class="grid grid-cols-[64px_1fr_90px] gap-2 items-center text-[10px]"><span class="text-[#6E6E73]">'+analyticsEscape(analyticsDate(x.day,false))+'</span><div class="space-y-1"><div class="h-1.5 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#0071E3]" style="width:'+(Number(x.visits||0)/dailyMax*100).toFixed(1)+'%"></div></div><div class="h-1.5 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#D69B2D]" style="width:'+(Number(x.upload_sessions||0)/dailyMax*100).toFixed(1)+'%"></div></div><div class="h-1.5 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#16A36A]" style="width:'+(Number(x.orders||0)/dailyMax*100).toFixed(1)+'%"></div></div></div><span class="text-right text-[#4B5563] tabular-nums">'+Number(x.visits||0)+' / '+Number(x.upload_sessions||0)+' / '+Number(x.orders||0)+'</span></div>';
+      }).join(''):'<p class="text-xs text-[#6E6E73]">No daily activity yet.</p>';
+      function breakdown(id,rows,key){
+        const max=rows.length?Math.max.apply(null,rows.map(function(x){return Number(x.sessions||0);})):0;
+        analyticsEl(id).innerHTML=rows.length?rows.map(function(x){return analyticsProgress(x[key]||'Unknown',Number(x.sessions||0),max);}).join(''):'<p class="text-xs text-[#6E6E73]">No data recorded yet.</p>';
+      }
+      breakdown('analyticsSources',data.sources||[],'source');breakdown('analyticsDevices',data.devices||[],'device');
+      const orders=data.recent_orders||[];
+      analyticsEl('analyticsOrders').innerHTML=orders.length?orders.map(function(o){
+        return '<tr class="border-b border-black/[0.05]"><td class="py-2.5 pr-3 font-semibold">'+analyticsEscape(o.order_id)+'</td><td class="py-2.5 pr-3 text-[#6E6E73]">'+analyticsEscape(analyticsDate(o.created_at,true))+'</td><td class="py-2.5 pr-3">'+Number(o.designs||0)+'</td><td class="py-2.5 pr-3">'+Number(o.copies||0)+'</td><td class="py-2.5 pr-3 font-semibold">'+analyticsEscape(analyticsMoney(o.amount_inr))+'</td><td class="py-2.5 pr-3">'+analyticsEscape(o.payment_status)+'</td><td class="py-2.5">'+analyticsEscape(o.print_status)+'</td></tr>';
+      }).join(''):'<tr><td colspan="7" class="py-5 text-center text-[#6E6E73]">No orders in this period.</td></tr>';
+      const eventLabels={page_view:'Page views',step_view:'Section views',upload_started:'Upload started',photo_uploaded:'Photo uploaded',photo_upload_failed:'Upload failed',design_added_to_cart:'Design added to cart',cart_opened:'Cart opened',order_started:'Checkout started',order_created:'Order created',whatsapp_opened:'WhatsApp opened',session_end:'Session ended',format_selected:'Format selected'};
+      const events=data.events||[];
+      analyticsEl('analyticsEvents').innerHTML=events.length?events.map(function(x){return '<div class="flex items-center justify-between gap-3 text-xs border-b border-black/[0.05] pb-2"><span class="text-[#4B5563]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</span><strong class="text-[#1D1D1F] tabular-nums">'+Number(x.count||0)+' <span class="text-[10px] font-normal text-[#6E6E73]">· '+Number(x.sessions||0)+' sessions</span></strong></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No visitor events recorded yet. New visits will appear here.</p>';
+      const recent=data.recent_events||[];
+      analyticsEl('analyticsRecentEvents').innerHTML=recent.length?recent.map(function(x){return '<div class="flex items-start justify-between gap-3 border-b border-black/[0.05] pb-2 text-xs"><div><p class="font-semibold text-[#1D1D1F]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</p><p class="text-[10px] text-[#6E6E73]">'+analyticsEscape(labels[x.route]||x.route||'—')+(x.format?' · '+analyticsEscape(x.format):'')+'</p></div><span class="text-[10px] text-[#6E6E73] whitespace-nowrap">'+analyticsEscape(analyticsDate(x.created_at,true))+'</span></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No recent visitor activity yet.</p>';
+      analyticsEl('analyticsWindowLabel').textContent={'24h':'Last 24 hours','7d':'Last 7 days','30d':'Last 30 days','all':'All available data'}[analyticsState.range];
+      document.querySelectorAll('.analytics-range').forEach(function(btn){const active=btn.dataset.analyticsRange===analyticsState.range;btn.classList.toggle('bg-[#0071E3]',active);btn.classList.toggle('text-white',active);btn.classList.toggle('border-[#0071E3]',active);});
+    }
+    function analyticsSignOut(){
+      analyticsState.token=null;analyticsState.data=null;analyticsEl('analyticsDashboard').classList.add('hidden');analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsOtpPanel').classList.add('hidden');analyticsEl('analyticsOtpInput').value='';analyticsSetStatus('Signed out of analytics.',false);
+    }
+
 
     // Temporary preview mode: no operator credentials are requested.
     // Live order reads/updates remain unavailable until authenticated access is restored.
@@ -1442,6 +1603,18 @@
       document.getElementById('toggleMirrorPhotos').addEventListener('change', e => { SHEET.mirrorPhotos = e.target.checked; renderPagesUI(); });
       document.getElementById('printAllPagesBtn').addEventListener('click', printAllPagesContinuously);
       document.getElementById('exportAllPdfBtn').addEventListener('click', exportAllPagesPdf);
+
+
+      document.getElementById('analyticsBtn').addEventListener('click', openAnalytics);
+      document.getElementById('analyticsCloseBtn').addEventListener('click', closeAnalytics);
+      document.getElementById('analyticsModal').addEventListener('click', function(e){if(e.target.id==='analyticsModal')closeAnalytics();});
+      document.getElementById('analyticsSendOtpBtn').addEventListener('click', sendAnalyticsOtp);
+      document.getElementById('analyticsVerifyOtpBtn').addEventListener('click', verifyAnalyticsOtp);
+      document.getElementById('analyticsOtpInput').addEventListener('keydown',function(e){if(e.key==='Enter')verifyAnalyticsOtp();});
+      document.getElementById('analyticsRefreshBtn').addEventListener('click',loadAnalytics);
+      document.getElementById('analyticsSignOutBtn').addEventListener('click',analyticsSignOut);
+      document.querySelectorAll('.analytics-range').forEach(function(btn){btn.addEventListener('click',function(){analyticsState.range=btn.dataset.analyticsRange;if(analyticsState.token)loadAnalytics();});});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!analyticsEl('analyticsModal').classList.contains('hidden'))closeAnalytics();});
 
       document.getElementById('openSupabaseModalBtn').addEventListener('click', () => showToast('Supabase sync is disabled in temporary local mode.'));
       document.getElementById('closeSupabaseModalBtn').addEventListener('click', () => document.getElementById('supabaseModal').classList.add('hidden'));
