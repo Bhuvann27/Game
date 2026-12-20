@@ -3159,6 +3159,7 @@
 
     function startFreshDesign(formatChoice) {
       state.format = formatChoice;
+      trackAarohaEvent('format_selected', 'welcome', { selected_format: formatChoice });
       state.photos = [null, null, null];
       state.caption = ''; state.note = ''; state.showDate = false;
       state.borderTouched = false; state.bgTouched = false;
