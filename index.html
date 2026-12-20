@@ -1105,20 +1105,61 @@
         img.src = url;
       });
     }
+    async function decodeHeicWithLibheif(file) {
+      if (!window.libheif) {
+        let ok = false;
+        for (const u of ['https://cdn.jsdelivr.net/npm/libheif-js@1.18.2/libheif-wasm/libheif-bundle.js', 'https://unpkg.com/libheif-js@1.18.2/libheif-wasm/libheif-bundle.js']) {
+          try { await loadScriptOnce(u); if (window.libheif) { ok = true; break; } } catch (e) {}
+        }
+        if (!ok) throw new Error('libheif not loaded');
+      }
+      let lib = window.libheif;
+      if (typeof lib === 'function') lib = await lib();
+      const decoder = new lib.HeifDecoder();
+      const images = decoder.decode(new Uint8Array(await file.arrayBuffer()));
+      if (!images || !images.length) throw new Error('no image in HEIC');
+      const img = images[0];
+      const w = img.get_width(), h = img.get_height();
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const data = ctx.createImageData(w, h);
+      await new Promise((res, rej) => img.display(data, (d) => d ? res(d) : rej(new Error('libheif display failed'))));
+      ctx.putImageData(data, 0, 0);
+      const maxSide = 6000, sc = Math.min(1, maxSide / Math.max(w, h));
+      if (sc < 1) {
+        const c2 = document.createElement('canvas'); c2.width = Math.round(w * sc); c2.height = Math.round(h * sc);
+        c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
+        return c2;
+      }
+      return c;
+    }
     async function loadAnyImageFile(file) {
       const nameLower = (file.name || '').toLowerCase();
       const heicLike = /\.(heic|heif|hif|heics)$/.test(nameLower) || /heic|heif/i.test(file.type || '') || await sniffHeic(file);
       // 1) Native decode first (Safari/iPhone, modern Chrome/Edge/Android decode most formats incl. HEIC)
       try { return await bitmapToCanvas(file); } catch (e) {}
       try { return await imgElementLoad(file); } catch (e) {}
-      // 2) HEIC/HEIF fallback: convert to JPEG in the browser
+      // 2) HEIC/HEIF fallbacks (Android Chrome, Windows, older browsers)
       if (heicLike) {
+        // 2a) WebCodecs, when the device can decode HEIC in hardware
+        try {
+          if (window.ImageDecoder && await ImageDecoder.isTypeSupported('image/heic')) {
+            const dec = new ImageDecoder({ data: await file.arrayBuffer(), type: 'image/heic' });
+            const { image } = await dec.decode();
+            const c = document.createElement('canvas'); c.width = image.displayWidth; c.height = image.displayHeight;
+            c.getContext('2d').drawImage(image, 0, 0); image.close();
+            return c;
+          }
+        } catch (e) { console.warn('ImageDecoder failed', e); }
+        // 2b) libheif (WebAssembly): decodes modern iPhone, Samsung and Google HEIC files
+        try { return await decodeHeicWithLibheif(file); } catch (e) { console.warn('libheif failed', e); }
+        // 2c) heic2any as last backup
         if (!(await ensureHeic2any())) throw new Error('HEIC_LIB');
         let out;
         try {
           out = await window.heic2any({ blob: file, toType: 'image/jpeg', quality: 0.95 });
           out = Array.isArray(out) ? out[0] : out;
-        } catch (e) { throw new Error('HEIC_CONVERT'); }
+        } catch (e) { console.warn('heic2any failed', e); throw new Error('HEIC_CONVERT'); }
         try { return await bitmapToCanvas(out); } catch (e) { return await imgElementLoad(out); }
       }
       throw new Error('Unsupported format');
@@ -2620,7 +2661,7 @@
       } catch (e) {
         const m = e && e.message;
         if (m === 'HEIC_LIB') showToast('Could not load the HEIC converter. Check your internet and try again.');
-        else if (m === 'HEIC_CONVERT') showToast('Could not convert this HEIC photo. Please try another photo.');
+        else if (m === 'HEIC_CONVERT') showToast('Could not read this HEIC photo. Open it in your gallery, share/save it as JPG, and try again.');
         else showToast('Could not open that image. Please try another.');
       } finally {
         status.classList.add('hidden');
