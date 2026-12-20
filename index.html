@@ -983,6 +983,62 @@
       modalZoom: 1
     };
 
+    // Privacy-conscious AAROHA funnel analytics. No names, phone numbers or photo files are sent.
+    function makeAarohaAnalyticsId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+      const hex = Array.from(bytes, function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+    }
+    function getAarohaAnalyticsId(storage, key) {
+      try { let id=storage.getItem(key); if(!id){id=makeAarohaAnalyticsId();storage.setItem(key,id);} return id; }
+      catch(e){ return makeAarohaAnalyticsId(); }
+    }
+    const aarohaAnalyticsVisitorId = getAarohaAnalyticsId(localStorage, 'aaroha_visitor_id');
+    const aarohaAnalyticsSessionId = getAarohaAnalyticsId(sessionStorage, 'aaroha_session_id');
+    const aarohaAnalyticsStartedAt = Date.now();
+    let aarohaAnalyticsLastRoute = null;
+    let aarohaAnalyticsEnded = false;
+    function trackAarohaEvent(eventName, routeName, extra) {
+      try {
+        const pageUrl=new URL(window.location.href);
+        const refHost=document.referrer?new URL(document.referrer).hostname:'';
+        const ua=navigator.userAgent||'';
+        const deviceType=/iPad|Tablet/i.test(ua)?'tablet':((navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPod|Mobile/i.test(ua)?'mobile':'desktop');
+        const payload={
+          visitor_id:aarohaAnalyticsVisitorId,session_id:aarohaAnalyticsSessionId,
+          event_name:eventName,route:routeName||null,
+          format:(typeof state!=='undefined'&&state.format)?state.format:null,
+          photo_index:extra&&Number.isInteger(extra.photo_index)?extra.photo_index:null,
+          device_type:deviceType,
+          source_host:eventName==='page_view'?(refHost||null):null,
+          utm_source:eventName==='page_view'?(pageUrl.searchParams.get('utm_source')||null):null,
+          utm_medium:eventName==='page_view'?(pageUrl.searchParams.get('utm_medium')||null):null,
+          utm_campaign:eventName==='page_view'?(pageUrl.searchParams.get('utm_campaign')||null):null,
+          metadata:extra||{}
+        };
+        fetch(SUPABASE_CONFIG.url+'/rest/v1/aaroha_analytics_events',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','apikey':SUPABASE_CONFIG.anonKey,'Authorization':'Bearer '+SUPABASE_CONFIG.anonKey,'Prefer':'return=minimal'},
+          body:JSON.stringify(payload),keepalive:true
+        }).catch(function(error){console.warn('AAROHA analytics event was not saved:',error);});
+      } catch(error) { console.warn('AAROHA analytics event could not be prepared:',error); }
+    }
+    function trackAarohaStep() {
+      if(aarohaAnalyticsLastRoute===state.route)return;
+      aarohaAnalyticsLastRoute=state.route;
+      trackAarohaEvent('step_view',state.route);
+      if(state.route==='cart')trackAarohaEvent('cart_opened',state.route);
+    }
+    window.addEventListener('pagehide',function(){
+      if(aarohaAnalyticsEnded)return;
+      aarohaAnalyticsEnded=true;
+      trackAarohaEvent('session_end',state.route,{duration_seconds:Math.round((Date.now()-aarohaAnalyticsStartedAt)/1000)});
+    });
+
+
     function effectiveBg() { const t = getTheme(); return t.isCinema ? '#050505' : (t.isMemory ? t.bgColor : state.bgColor); }
     function photoCountForFormat() { return state.format === '4x6' ? 1 : 3; }
     function getTheme() { return ALL_THEMES.find(t => t.id === state.themeId) || ALL_THEMES[0]; }
@@ -2281,6 +2337,7 @@
           copies: 2,
           squadCount: 3
         });
+        trackAarohaEvent('design_added_to_cart', state.route, { cart_designs: state.cart.length });
         // Back to the home screen so they can create another design; the floating cart counts up
         state.photos = [null, null, null];
         state.caption = ''; state.note = ''; state.showDate = false;
@@ -2631,6 +2688,7 @@
     }
 
     function renderCurrentRoute() {
+      trackAarohaStep();
       const isWelcome = state.route === 'welcome';
       document.getElementById('screenWelcome').classList.toggle('hidden', !isWelcome);
       document.getElementById('screenStudio').classList.toggle('hidden', isWelcome);
@@ -2691,13 +2749,16 @@
 
     async function handleFilePicked(file) {
       if (!file) return;
+      trackAarohaEvent('upload_started', state.route, { photo_index: getActivePhotoIndex() });
       const status = document.getElementById('photoFormatStatus');
       status.classList.remove('hidden');
       try {
         const img = await loadAnyImageFile(file);
         state.photos[getActivePhotoIndex()] = { img, zoom: 1, x: 0, y: 0, rotation: 0 };
+        trackAarohaEvent('photo_uploaded', state.route, { photo_index: getActivePhotoIndex() });
         renderCurrentRoute();
       } catch (e) {
+        trackAarohaEvent('photo_upload_failed', state.route, { photo_index: getActivePhotoIndex() });
         const m = e && e.message;
         if (m === 'HEIC_LIB') showToast('Could not load the HEIC converter. Check your internet and try again.');
         else if (m === 'HEIC_CONVERT') showToast('Could not read this HEIC photo. Open it in your gallery, share/save it as JPG, and try again.');
@@ -2771,6 +2832,7 @@
       const phoneRaw = document.getElementById('studentPhoneInput').value.replace(/\D/g, '');
       if (!nameVal) { showToast('Please enter your name'); document.getElementById('studentNameInput').focus(); return; }
       if (phoneRaw.length < 10) { showToast('Please enter a valid 10-digit WhatsApp number'); document.getElementById('studentPhoneInput').focus(); return; }
+      trackAarohaEvent('order_started', state.route, { cart_designs: state.cart.length });
 
       const btn = document.getElementById('placeOrderBtn');
       const prev = btn.innerHTML;
@@ -2880,6 +2942,7 @@
           print_status: 'pending',
           designs: designsMeta
         });
+        trackAarohaEvent('order_created', 'confirmed', { order_id: orderId, total_copies: totalCopies, total_designs: totalDesigns });
 
         const fileNamesList = encryptedFiles.map(f => f.fileName);
         state.lastOrder = {
@@ -3053,6 +3116,7 @@
     // Green button on the confirmation card = same flow, skipping the wait (runs inside the tap, so iPhone allows it)
     function sendEncryptedOrderOnWhatsApp() {
       if (!state.lastOrder) return;
+      trackAarohaEvent('whatsapp_opened', 'confirmed', { order_id: state.lastOrder.orderId });
       waClear(); waPrepModal(state.lastOrder); waRunTransfer();
     }
     function closeWaModal() { waClear(); $id('waTransferModal').classList.add('hidden'); }
@@ -3108,6 +3172,7 @@
     window.addEventListener('load', scrollToTopInstant);
 
     function init() {
+      trackAarohaEvent('page_view', 'welcome');
       scrollToTopInstant();
       const logoEl = document.getElementById('officialLogoSource');
       if (logoEl.complete && logoEl.naturalWidth > 0) state.officialLogoImg = logoEl;
