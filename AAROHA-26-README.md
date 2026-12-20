@@ -62,3 +62,11 @@ Print station prints each page as a full A4 image (`@page` A4, margin 0, no head
 - After "Initiate Order" a pop-up counts 5-4-3-2-1 with an illustration of the .txt file and the path Attach -> Document -> Recent. At 0 the .txt file(s) are saved and WhatsApp opens (`whatsapp://` on phones, so the booth page stays open; `wa.me` in a new tab on desktop).
 - iPhone: Safari asks to confirm every download and blocks pop-ups opened from timers, so on iPhone the pop-up saves the file, then waits for the student to tap "Open WhatsApp" (a real link, so the WhatsApp app opens). "Save .txt file again" and "Share file via..." (when the browser supports it) are fallbacks.
 - The green "Download File & Open WhatsApp" button runs the same flow without the wait.
+
+## Back-button navigation
+
+Each page of the booth (Photo 1-3, Style, Cart, Confirmed) is a browser-history entry. The phone's Back button and the on-screen back arrow both go to the previous page the student was on; an open pop-up (WhatsApp guide, previews, copy editor) closes first. From the home page, Back leaves the site as usual.
+
+## One .txt file per order
+
+All designs in the cart (different themes, styles, copies) are packed into a single encrypted `A26-200.txt` (envelope magic unchanged, payload `v:8` with a `designs` array). The student sends one file. The print station (`work/`) unpacks it into Design 1, Design 2, ... under the same order. Old one-design-per-file `.txt` files still import. Metadata rows in Supabase are unchanged (one entry per design).

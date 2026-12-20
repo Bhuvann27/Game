@@ -1031,24 +1031,30 @@
       return 'Squad Pack';
     }
 
+    // ---- Browser history sync: the phone's Back button walks back through the app's pages ----
+    let histDepth = 0, histIgnore = 0;
+    function histReset() {
+      if (histDepth > 0) { histIgnore++; const n = histDepth; histDepth = 0; history.go(-n); }
+      try { history.replaceState({ d: 0, app: 1 }, ''); } catch (e) {}
+    }
     function navigate(newRoute, pushToStack = true) {
-      if (pushToStack && state.route && state.route !== newRoute) {
+      const changed = state.route !== newRoute;
+      if (pushToStack && state.route && changed) {
         state.navStack.push(state.route);
+        histDepth++;
+        try { history.pushState({ d: histDepth, app: 1 }, ''); } catch (e) {}
+      } else if (!pushToStack && newRoute === 'welcome') {
+        histReset();
       }
       state.route = newRoute;
       renderCurrentRoute();      scrollToTopInstant();
     }
 
-    function navigateBack() {
+    // One step back inside the app (no browser history change)
+    function doBack() {
       if (state.navStack.length > 0) {
-        const prev = state.navStack.pop();
-        state.route = prev;
-        renderCurrentRoute();
-        scrollToTopInstant();
-        return;
-      }
-      // Deterministic logical fallback order if jumped via stepper
-      if (state.route === 'confirmed') state.route = 'cart';
+        state.route = state.navStack.pop();
+      } else if (state.route === 'confirmed') state.route = 'cart';
       else if (state.route === 'cart') state.route = 'style';
       else if (state.route === 'style') state.route = `photo:${photoCountForFormat() - 1}`;
       else if (state.route === 'photo:2') state.route = 'photo:1';
@@ -1057,6 +1063,39 @@
       renderCurrentRoute();
       scrollToTopInstant();
     }
+
+    // The on-screen Back arrow behaves exactly like the phone's Back button
+    function navigateBack() {
+      if (histDepth > 0) history.back(); else doBack();
+    }
+
+    function openModalIds() {
+      return ['waTransferModal', 'largePreviewModal', 'copyEditModal', 'confirmModal'].filter(id => {
+        const el = document.getElementById(id); return el && !el.classList.contains('hidden');
+      });
+    }
+    window.addEventListener('popstate', (e) => {
+      if (histIgnore > 0) { histIgnore--; return; }
+      const d = (e.state && typeof e.state.d === 'number') ? e.state.d : 0;
+      if (d > histDepth) {            // Forward pressed: ignore it
+        histIgnore++; history.go(histDepth - d); return;
+      }
+      const prevDepth = histDepth;
+      histDepth = d;
+      const open = openModalIds();
+      if (open.length) {              // Back closes a pop-up first, page stays
+        open.forEach(id => {
+          if (id === 'waTransferModal') closeWaModal();
+          else if (id === 'copyEditModal' && document.getElementById('copyEditCloseBtn')) document.getElementById('copyEditCloseBtn').click();
+          else document.getElementById(id).classList.add('hidden');
+        });
+        histDepth = prevDepth;
+        try { history.pushState({ d: prevDepth, app: 1 }, ''); } catch (er) {}
+        return;
+      }
+      doBack();
+    });
+    try { history.replaceState({ d: 0, app: 1 }, ''); } catch (e) {}
 
     // =========================================================================
     // UNIVERSAL PHOTO LOADER (JPG, PNG, WEBP, AVIF, GIF, BMP, HEIC/HEIF)
@@ -2758,17 +2797,16 @@
         const createdAt = new Date().toISOString();
         const dateLabel = getFormattedDate();
 
-        // Generate 1 encrypted .txt file per design:
-        // 1 design -> A26-200.txt | 2+ designs -> A26-200-001.txt, A26-200-002.txt, ...
-        const encryptedFiles = [];
+        // ONE encrypted .txt file per order, holding every design in the cart:
+        // A26-200.txt contains Design 1, Design 2, ... (each with its own style, theme and copies)
+        const bundleDesigns = [];
         const designsMeta = [];
 
         for (let i = 0; i < totalDesigns; i++) {
           const pd = printDesigns[i];
           const it = pd.it;
           const designIndex = i + 1;
-          const suffix = totalDesigns > 1 ? `-${String(designIndex).padStart(3, '0')}` : '';
-          const fileName = `${orderId}${suffix}.txt`;
+          const designName = totalDesigns > 1 ? `${orderId} (Design ${designIndex} of ${totalDesigns})` : `${orderId}.txt`;
           const themeName = themeById(pd.style.themeId).name;
           let master;
           if (pd.styleKeyStr === styleKey(pickStyle(it))) {
@@ -2780,45 +2818,55 @@
             master = makeHiResMaster(specForStyle(it, pd.style));
           }
 
-          const designPayload = {
-            v: 7,
+          bundleDesigns.push({
             dpi: master.dpi || 600,
             master: { type: 'png', lossless: true, colorSpace: 'sRGB', widthPx: master.w, heightPx: master.h },
-            paper: 'A4',
             pieceMm: { w: FORMAT_SPECS[it.format].mmW, h: FORMAT_SPECS[it.format].mmH },
             event: it.mode === 'memory' ? 'Memories' : 'AAROHA-26', mode: it.mode || 'aaroha',
-            institution: 'Mandya Institute of Medical Sciences',
-            orderId,
-            fileName,
             designIndex,
-            totalDesigns,
-            studentName: nameVal,
-            studentPhone: phoneRaw.slice(-10),
+            fileName: designName,
             format: it.format,
             theme: themeName,
             packName: packLabelForCopies(it.copies),
             copies: pd.copies,
             priceINR: pd.priceINR,
-            orderTotalINR: grandTotal,
-            createdAt,
-            dateLabel,
             stripPng: master.url
-          };
-
-          btn.innerHTML = 'Encrypting Design…';
-          const envelope = await encryptSingleDesignFile(designPayload);
-          const blob = new Blob([envelope], { type: 'text/plain;charset=utf-8' });
-          encryptedFiles.push({ fileName, blob, format: it.format, themeName, copies: pd.copies, priceINR: pd.priceINR });
+          });
 
           designsMeta.push({
             design_index: designIndex,
-            file_name: fileName,
+            file_name: designName,
             format: it.format,
             theme_name: themeName,
             requested_copies: pd.copies,
             price_inr: pd.priceINR
           });
         }
+
+        btn.innerHTML = 'Encrypting Order…';
+        await new Promise(r => setTimeout(r, 30));
+        const orderPayload = {
+          v: 8,
+          bundle: true,
+          paper: 'A4',
+          institution: 'Mandya Institute of Medical Sciences',
+          orderId,
+          fileName: `${orderId}.txt`,
+          designIndex: 1,
+          totalDesigns,
+          studentName: nameVal,
+          studentPhone: phoneRaw.slice(-10),
+          orderTotalINR: grandTotal,
+          createdAt,
+          dateLabel,
+          designs: bundleDesigns
+        };
+        const envelope = await encryptSingleDesignFile(orderPayload);
+        const encryptedFiles = [{
+          fileName: `${orderId}.txt`,
+          blob: new Blob([envelope], { type: 'text/plain;charset=utf-8' }),
+          designCount: totalDesigns
+        }];
 
         // Lightweight metadata-only record to Supabase (zero image bloat!)
         await submitOrderToSupabase({
@@ -2843,7 +2891,7 @@
           designCount: totalDesigns,
           studentName: nameVal,
           studentPhone: phoneRaw.slice(-10),
-          itemsSummary: encryptedFiles.map((f, i) => `Design #${i+1} [${f.fileName}] (${f.format}, ${f.themeName}): ${f.copies}x = Rs.${f.priceINR}`).join(' | ')
+          itemsSummary: designsMeta.map(d => `Design #${d.design_index} (${d.format}, ${d.theme_name}): ${d.requested_copies}x = Rs.${d.price_inr}`).join(' | ')
         };
 
         document.getElementById('confirmedOrderNum').textContent = `Order #${orderId}`;
