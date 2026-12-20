@@ -2,7 +2,8 @@
 
 - `/` — student booth
 - `/work/` — operator print station
-- `supabase/schema.sql` — dedicated order metadata schema
+- `supabase/schema.sql` — AAROHA order and analytics schema
+- `supabase/migrations/20261220155018_aaroha_funnel_analytics.sql` — funnel tracking and operator-only analytics RPC
 
 Supabase project: `czvkpmdvaoochgmkhzjt` (Mumbai). The database stores metadata only. PNG artwork remains in the browser, encrypted as AES-256-GCM .txt files for WhatsApp transfer.
 
@@ -70,3 +71,12 @@ Each page of the booth (Photo 1-3, Style, Cart, Confirmed) is a browser-history 
 ## One .txt file per order
 
 All designs in the cart (different themes, styles, copies) are packed into a single encrypted `A26-200.txt` (envelope magic unchanged, payload `v:8` with a `designs` array). The student sends one file. The print station (`work/`) unpacks it into Design 1, Design 2, ... under the same order. Old one-design-per-file `.txt` files still import. Metadata rows in Supabase are unchanged (one entry per design).
+
+
+## Analytics
+
+- The student booth records page views, section progression, photo upload attempts and successes, cart, checkout, order creation and WhatsApp hand-off.
+- Student names, phone numbers and photo files are not copied into the analytics event table.
+- The Print Station has an Analytics button in its top bar. Analytics uses a one-time email code for the existing authorized Supabase account `bnonlyuser@gmail.com`; the print desk itself remains in temporary open mode.
+- The dashboard includes visitors, sessions, funnel conversion, sections reached, daily activity, traffic sources, device types, order value, payment/print status and recent orders without student contact details.
+- Visitor funnel tracking starts only after the analytics-enabled student page is deployed. Historical orders remain available, but older visits and upload steps were never recorded and cannot be reconstructed.
