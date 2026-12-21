@@ -263,9 +263,9 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
       <header class="sticky top-0 z-10 -mx-3 sm:-mx-6 px-3 sm:px-6 py-3 bg-white/90 backdrop-blur-xl border-b border-black/[0.06] flex items-center justify-between gap-3">
         <div class="min-w-0"><p class="text-[10px] uppercase tracking-[0.16em] font-bold text-[#0071E3]">AAROHA-26</p><h2 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#1D1D1F]">Photo Booth Analytics</h2></div>
-        <div class="flex items-center gap-2 shrink-0"><button id="analyticsRefreshBtn" type="button" class="hidden btn-secondary px-3 py-2 text-xs">Refresh</button><button id="analyticsCloseBtn" type="button" class="rounded-full bg-black/[0.06] px-3 py-2 text-xs font-semibold text-[#1D1D1F]">Close ✕</button></div>
+        <div class="flex items-center gap-2 shrink-0"><button id="analyticsRefreshBtn" type="button" class="btn-secondary px-3 py-2 text-xs">Refresh</button><button id="analyticsCloseBtn" type="button" class="rounded-full bg-black/[0.06] px-3 py-2 text-xs font-semibold text-[#1D1D1F]">Close ✕</button></div>
       </header>
-      <section id="analyticsAuthPanel" class="max-w-md mx-auto mt-8 apple-glass rounded-[26px] p-5 sm:p-7 space-y-4">
+      <section id="analyticsAuthPanel" class="hidden max-w-md mx-auto mt-8 apple-glass rounded-[26px] p-5 sm:p-7 space-y-4">
         <div class="w-12 h-12 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center text-2xl">▥</div>
         <div><h3 class="text-lg font-semibold text-[#1D1D1F]">Operator verification</h3><p class="text-xs text-[#6E6E73] mt-1 leading-relaxed">Analytics is protected separately from the temporary print desk. Send a one-time code to the authorized operator email, then enter it below.</p></div>
         <div class="rounded-xl bg-white/80 border border-black/[0.07] p-3"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Authorized account</p><p class="text-sm font-semibold text-[#1D1D1F] mt-1">bnonlyuser@gmail.com</p></div>
@@ -273,9 +273,9 @@
         <div id="analyticsOtpPanel" class="hidden space-y-2"><label for="analyticsOtpInput" class="block text-xs font-semibold text-[#1D1D1F]">6-digit email code</label><input id="analyticsOtpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code" class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-center text-xl tracking-[0.35em] font-semibold focus:outline-none focus:border-[#0071E3]" /><button id="analyticsVerifyOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Verify and open analytics</button></div>
         <p id="analyticsAuthStatus" role="status" class="text-xs text-[#6E6E73] min-h-4"></p>
       </section>
-      <section id="analyticsDashboard" class="hidden space-y-4">
+      <section id="analyticsDashboard" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs text-[#6E6E73]">Live data from the AAROHA Supabase backend</p><p id="analyticsWindowLabel" class="text-[11px] font-semibold text-[#1D1D1F] mt-0.5">Last 7 days</p></div>
-          <div class="flex flex-wrap items-center gap-1.5"><button type="button" data-analytics-range="24h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">24 hours</button><button type="button" data-analytics-range="7d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">7 days</button><button type="button" data-analytics-range="30d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">30 days</button><button type="button" data-analytics-range="all" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">All time</button><button id="analyticsSignOutBtn" type="button" class="px-3 py-2 rounded-full text-xs font-semibold text-[#B42318] bg-red-50">Sign out</button></div>
+          <div class="flex flex-wrap items-center gap-1.5"><button type="button" data-analytics-range="24h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">24 hours</button><button type="button" data-analytics-range="7d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">7 days</button><button type="button" data-analytics-range="30d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">30 days</button><button type="button" data-analytics-range="all" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">All time</button></div>
         </div>
         <div id="analyticsLoading" class="hidden rounded-2xl bg-white p-5 text-sm text-[#6E6E73]">Loading analytics from Supabase…</div><p id="analyticsDataStatus" class="text-xs text-[#6E6E73]"></p>
         <div id="analyticsMetrics" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5"></div>
@@ -285,8 +285,8 @@
         </div>
         <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Daily activity</h3><p class="text-[11px] text-[#6E6E73]">Page visits, upload starts and orders</p></div><div class="flex flex-wrap gap-3 text-[10px] font-semibold text-[#6E6E73]"><span>● Visits</span><span class="text-[#D69B2D]">● Upload starts</span><span class="text-[#16A36A]">● Orders</span></div><div id="analyticsDaily" class="space-y-2"></div></section>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Traffic sources</h3><div id="analyticsSources" class="space-y-2"></div></section><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Device breakdown</h3><div id="analyticsDevices" class="space-y-2"></div></section></div>
-        <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Recent orders</h3><p class="text-[11px] text-[#6E6E73]">Order ID, value, copies, payment and print status. No student contact details.</p></div><div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[650px]"><thead class="text-[10px] uppercase tracking-wider text-[#6E6E73] border-b border-black/10"><tr><th class="py-2 pr-3">Order</th><th class="py-2 pr-3">Time</th><th class="py-2 pr-3">Designs</th><th class="py-2 pr-3">Copies</th><th class="py-2 pr-3">Value</th><th class="py-2 pr-3">Payment</th><th class="py-2">Print</th></tr></thead><tbody id="analyticsOrders"></tbody></table></div></section>
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4"><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Event breakdown</h3><div id="analyticsEvents" class="space-y-2"></div></section><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Latest visitor activity</h3><div id="analyticsRecentEvents" class="space-y-2 max-h-80 overflow-y-auto"></div></section></div>
+        
+        <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Event breakdown</h3><div id="analyticsEvents" class="space-y-2"></div></section>
         <p class="text-[10px] leading-relaxed text-[#6E6E73] px-1">Visitor and upload tracking begins only after this analytics update goes live. Existing orders remain available for historical order totals, but older visits and upload steps were never recorded and cannot be recreated.</p>
       </section>
     </div>
@@ -362,8 +362,9 @@
     function openAnalytics() {
       analyticsEl('analyticsModal').classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
-      if(analyticsState.token) loadAnalytics();
-      else {analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsDashboard').classList.add('hidden');analyticsSetStatus('',false);}
+      analyticsEl('analyticsAuthPanel').classList.add('hidden');
+      analyticsEl('analyticsDashboard').classList.remove('hidden');
+      loadAnalytics();
     }
     function closeAnalytics() {analyticsEl('analyticsModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
     async function sendAnalyticsOtp() {
@@ -398,11 +399,10 @@
       return {since:start.toISOString(),until:end.toISOString()};
     }
     async function loadAnalytics(){
-      if(!analyticsState.token)return;
       analyticsEl('analyticsLoading').classList.remove('hidden');analyticsEl('analyticsDataStatus').textContent='Fetching secure analytics…';
       const win=analyticsWindow();
       try{
-        const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/get_aaroha_analytics',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+analyticsState.token},body:JSON.stringify({p_since:win.since,p_until:win.until})});
+        const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/get_aaroha_analytics',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+ANALYTICS_CONFIG.anonKey},body:JSON.stringify({p_since:win.since,p_until:win.until})});
         const body=await res.json().catch(function(){return {};});
         if(!res.ok){if(res.status===401||res.status===403){analyticsState.token=null;analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsDashboard').classList.add('hidden');}throw new Error(body.message||body.details||body.hint||'Could not load analytics. Check operator access.');}
         analyticsState.data=body;renderAnalytics(body);analyticsEl('analyticsDataStatus').textContent='Updated '+analyticsDate(body.generated_at,true)+' · Connected to Supabase';
@@ -1621,7 +1621,7 @@
       document.getElementById('analyticsOtpInput').addEventListener('keydown',function(e){if(e.key==='Enter')verifyAnalyticsOtp();});
       document.getElementById('analyticsRefreshBtn').addEventListener('click',loadAnalytics);
       document.getElementById('analyticsSignOutBtn').addEventListener('click',analyticsSignOut);
-      document.querySelectorAll('.analytics-range').forEach(function(btn){btn.addEventListener('click',function(){analyticsState.range=btn.dataset.analyticsRange;if(analyticsState.token)loadAnalytics();});});
+      document.querySelectorAll('.analytics-range').forEach(function(btn){btn.addEventListener('click',function(){analyticsState.range=btn.dataset.analyticsRange;loadAnalytics();});});
       document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!analyticsEl('analyticsModal').classList.contains('hidden'))closeAnalytics();});
 
       document.getElementById('openSupabaseModalBtn').addEventListener('click', () => showToast('Supabase sync is disabled in temporary local mode.'));
