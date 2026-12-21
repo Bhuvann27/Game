@@ -33,7 +33,7 @@ Print station prints each page as a full A4 image (`@page` A4, margin 0, no head
 - "Add Nx to Pages" and "Put in Next Slot" fill the current page first, then the next page that fits, and only then create a new page. A page with 3-4 pieces of one size never takes the other size; a page with 1-2 pieces becomes Mixed when the other size is added.
 - Drag a design card onto any slot in the page preview to place it (or replace what is there). Drag a filled slot onto another slot of the same kind to swap. The red ✕ on a slot removes it from the page.
 - The ✕ on a design card removes that file from the queue (and from any page it was placed on).
-- The booth has no UPI button: students pay at the Print Desk counter and printing starts after confirmation. The booth also has a Memories tab (no AAROHA-26 branding, custom note and optional date).
+- The booth has no UPI button: students now pay through the QR sent in the WhatsApp chat (see Order Initiated flow). The booth also has a Memories tab (no AAROHA-26 branding, custom note and optional date).
 
 ## Booth UI update (Style Studio, Memories, per-copy editor)
 
@@ -54,17 +54,15 @@ Print station prints each page as a full A4 image (`@page` A4, margin 0, no head
 - Memories text: heading keeps its size when a note or date is added; sizes shrink together only if the text would overlap.
 - Style Studio, cart and copy pop-up were checked at 320 px and 390 px widths (no sideways overflow); theme, font and background lists switch to single/double columns on narrow phones.
 
-## Order Initiated flow
+## Order Initiated flow (simplified)
 
-- Booth wording: "Initiate Order" button, "Order Initiated" badge/toast (never "placed").
-- Step 1 is a highlighted green card with a pulsing WhatsApp button and a 3-step guide: Attach -> Document -> Recent -> pick the .txt file -> Send. The WhatsApp pop-up repeats the same guide with the exact file name(s) after WhatsApp opens.
-
-## Photo upload + WhatsApp hand-off update
-
-- Uploads accept any image: HEIC/HEIF/HIF are detected by extension, MIME type or file header. The browser's own decoder is tried first (iPhone Safari reads HEIC natively); if that fails, heic2any converts it to JPEG (loaded from jsDelivr, then unpkg as backup).
-- After "Initiate Order" a pop-up counts 5-4-3-2-1 with an illustration of the .txt file and the path Attach -> Document -> Recent. At 0 the .txt file(s) are saved and WhatsApp opens (`whatsapp://` on phones, so the booth page stays open; `wa.me` in a new tab on desktop).
-- iPhone: Safari asks to confirm every download and blocks pop-ups opened from timers, so on iPhone the pop-up saves the file, then waits for the student to tap "Open WhatsApp" (a real link, so the WhatsApp app opens). "Save .txt file again" and "Share file via..." (when the browser supports it) are fallbacks.
-- The green "Download File & Open WhatsApp" button runs the same flow without the wait.
+- Booth wording: "Initiate Order" button, "Order Initiated" (never "placed"). No pop-up and no countdown after the order is created.
+- The confirmation page shows: a compact "Order initiated" card with the Order ID, a pill with the next steps, then three steps.
+  1. **Download print file** - saves the encrypted `.txt` file. The button turns into "Download again" and the step shows a green tick.
+  2. **Send on WhatsApp** - big icon guide (attach icon, Document, Browse documents, pick the exact `.txt` file name, Send), then the "Redirect to WhatsApp" button (opens the chat with the order message pre-filled). The button stays dimmed until step 1 has been tapped (tapping it early shows a "download first" notice).
+  3. **Pay on WhatsApp** - a payment QR is sent in the chat; amount shown in the heading.
+- Downloads and the WhatsApp open both run from a real tap, so iPhone Safari allows them. Phones open the `whatsapp://` link (booth page stays open); desktop opens `wa.me` in a new tab.
+- The prefilled WhatsApp message says `Payment: QR to be sent in this chat (unpaid)`.
 
 ## Back-button navigation
 
