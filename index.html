@@ -3079,7 +3079,9 @@
 
       } catch (err) {
         console.error('AAROHA order failed:', err);
-        showOrderUploadFailure((err && err.message ? err.message : 'Could not prepare order. Please retry.')+' Your cart and encrypted TXT are saved on this phone.');
+        if(pendingOrderDraft?.registeredOnServer && !pendingOrderDraft.blob){try{await updateAarohaOrderUpload(pendingOrderDraft,'upload_failed',null,err.message||'TXT preparation failed');}catch(statusError){console.warn('Could not mark order preparation failure:',statusError);}}
+        const localTxtReady=!!pendingOrderDraft?.blob;
+        showOrderUploadFailure((err && err.message ? err.message : 'Could not prepare order. Please retry.')+(localTxtReady?' Your cart and encrypted TXT are saved on this phone.':' Your order details and cart remain saved on this phone.'));
       } finally {
         btn.disabled = false; btn.innerHTML = prev;
       }
@@ -3088,7 +3090,7 @@
     let orderUploadModalDismissed=false;
     function showOrderUploadProgress(message,percent){const modal=document.getElementById('orderUploadModal');if(!modal)return;if(!orderUploadModalDismissed)modal.classList.remove('hidden');document.getElementById('orderUploadMessage').textContent=message;document.getElementById('orderUploadPercent').textContent=Math.round(percent)+'%';document.getElementById('orderUploadBar').style.width=Math.max(0,Math.min(100,percent))+'%';}
     function hideOrderUploadProgress(){document.getElementById('orderUploadModal')?.classList.add('hidden');}
-    function showOrderUploadFailure(message){orderUploadModalDismissed=false;showOrderUploadProgress(message||'Upload interrupted. Your details are saved on this phone.',0);const retry=document.getElementById('retryOrderUploadBtn');if(retry)retry.classList.remove('hidden');document.getElementById('orderUploadHelpBtn')?.classList.remove('hidden');}
+    function showOrderUploadFailure(message){orderUploadModalDismissed=false;showOrderUploadProgress(message||'Upload interrupted. Your details are saved on this phone.',0);const retry=document.getElementById('retryOrderUploadBtn');if(retry)retry.classList.toggle('hidden',!pendingOrderDraft?.blob);document.getElementById('orderUploadHelpBtn')?.classList.remove('hidden');}
     async function uploadAarohaOrderFile(pending){
       if(!window.tus?.Upload)throw new Error('Secure resumable upload could not load. Your order is saved on this phone. Retry when connected.');
       const endpoint='https://czvkpmdvaoochgmkhzjt.storage.supabase.co/storage/v1/upload/resumable';
