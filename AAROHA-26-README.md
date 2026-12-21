@@ -105,3 +105,9 @@ All designs in the cart (different themes, styles, copies) are packed into a sin
 
 - Memories themes: the 5 ticket / film / newspaper themes first, then the original 10 themes exactly as before (Polaroid White, Midnight Film, Blush Pastel, Kraft Paper, Ocean Breeze, Sage Garden, Sunset Retro, Minimal Gold, Lavender Dream, Starry Night). No separate Simple design or colour swatches.
 - On the original themes, Heading, Note and Date each have their own FIXED zone in the footer (50% / 30% / 20%). Adding a note or date never resizes the heading. A text only shrinks (max 2 lines) if it alone is too big for its own zone, so size increases never overlap.
+
+## Preview ratio and theme groups
+
+- The Style Live Preview (and the Photo-step preview) is sized in JS (`fitCanvasBox`) to the exact print ratio, so the strip (67.75 x 202 mm) and the big print (99 x 139.5 mm) are never stretched. The preview column is narrower (about 29% on phones) and the preview is capped at 280 px tall.
+- Memories themes are shown in two headed groups: "Ticket & Film Themes" (one per row) and "Other Themes" (the original 10, two per row with the round colour icon).
+- Heading / Note / Date fit every font (Script, Serif, Clean, Bold, Groovy, Comic, Marker, Neon) at 60% and 160% size without leaving their own zone.

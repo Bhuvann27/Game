@@ -260,8 +260,9 @@
     .studio-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73;margin-bottom:8px}
     .studio-title::before{content:'';width:6px;height:6px;border-radius:50%;background:#0071E3}
     .style-left{top:calc(var(--hdr-h,150px) + 10px);align-self:start}
-    #styleLiveCanvas{max-height:calc(100vh - var(--hdr-h,150px) - 175px);min-height:140px}
-    .in-popup #styleLiveCanvas{max-height:38vh}
+    .style-grid{display:grid;grid-template-columns:minmax(104px,29%) minmax(0,1fr)}
+    @media(min-width:640px){.style-grid{grid-template-columns:5fr 7fr}}
+    #styleLiveCanvas,#uploadLiveCanvas{flex-shrink:0}
     .studio-card .field-lbl{font-size:12px;font-weight:700;color:#1D1D1F}
     .studio-card .field-in{width:100%;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:9px 11px;font-size:14px;background:#fff}
     .studio-card .field-in:focus{outline:2px solid #0071E3;outline-offset:1px;border-color:transparent}
@@ -547,10 +548,10 @@
 
       <!-- STYLE SECTION: CARD SYSTEM (LEFT = PREVIEW + FRAME BORDER, RIGHT = THEME / TEXT / BACKGROUND) -->
       <div id="viewStyle" class="hidden max-w-5xl mx-auto step-enter">
-        <div id="styleStudioPanel" class="apple-glass rounded-[28px] p-3 sm:p-6 grid grid-cols-12 gap-3 sm:gap-6 items-start">
+        <div id="styleStudioPanel" class="apple-glass rounded-[28px] p-3 sm:p-6 style-grid gap-2.5 sm:gap-6 items-start">
 
           <!-- LEFT COLUMN: Live Preview card + Frame Border card -->
-          <div class="style-left col-span-4 sm:col-span-5 sticky space-y-2.5">
+          <div class="style-left sticky space-y-2.5 min-w-0">
             <div class="studio-card flex flex-col items-center space-y-2">
               <div class="w-full flex flex-col items-center gap-1 min-[400px]:flex-row min-[400px]:justify-between px-0.5">
                 <span class="text-[11px] font-semibold text-[#6E6E73] whitespace-nowrap">Live Preview</span>
@@ -577,7 +578,7 @@
           </div>
 
           <!-- RIGHT COLUMN: scrolls while the Live Preview stays pinned on the left -->
-          <div class="col-span-8 sm:col-span-7 space-y-3 min-w-0">
+          <div class="space-y-3 min-w-0">
             <div class="space-y-0.5 px-0.5">
               <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0071E3]">Style Studio</p>
               <h2 class="text-lg sm:text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">Pick Theme &amp; Colour</h2>
@@ -2210,11 +2211,30 @@
       ctx.restore();
     }
 
+    // Size a preview canvas with EXACTLY the print's width:height ratio (never stretched), inside its box
+    function fitCanvasBox(c, box, maxH) {
+      if (!c || !box || !c.width || !c.height) return;
+      const cs = getComputedStyle(box);
+      const availW = box.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+      if (availW <= 0) return;
+      const r = c.width / c.height, w = Math.max(40, Math.min(availW, maxH * r)), h = w / r;
+      c.style.maxWidth = 'none'; c.style.maxHeight = 'none'; c.style.minHeight = '0';
+      c.style.width = w + 'px'; c.style.height = h + 'px';
+    }
+    function fitPreviews() {
+      const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 150;
+      const sc = document.getElementById('styleLiveCanvas');
+      if (sc) fitCanvasBox(sc, document.getElementById('stylePreviewViewport'), Math.max(160, Math.min(state.editing ? window.innerHeight * 0.32 : window.innerHeight - hdr - 190, 280)));
+      const uc = document.getElementById('uploadLiveCanvas');
+      if (uc && uc.parentElement) fitCanvasBox(uc, uc.parentElement, 420);
+    }
+    window.addEventListener('resize', fitPreviews);
     function updateAllCanvases() {
       const c1 = document.getElementById('uploadLiveCanvas');
       if (c1 && state.route.startsWith('photo:')) renderDesignToCanvas(c1, false);
       const c2 = document.getElementById('styleLiveCanvas');
       if (c2 && (state.route === 'style' || state.editing)) renderDesignToCanvas(c2, false);
+      fitPreviews();
       if (state.route.startsWith('photo:')) renderCropStage();
     }
 
@@ -2474,22 +2494,35 @@
         spGrid.appendChild(btn);
       });
 
-      document.getElementById('regularThemeLabel').textContent = memMode ? 'Memory Themes' : 'More Themes';
+      const rLabel = document.getElementById('regularThemeLabel');
+      rLabel.textContent = 'More Themes'; rLabel.classList.toggle('hidden', memMode);
       const rGrid = document.getElementById('regularThemeGrid');
       rGrid.innerHTML = '';
-      (memMode ? MEMORY_THEMES : REGULAR_THEMES).forEach(t => {
+      rGrid.className = memMode ? 'space-y-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2';
+      const themeBtn = (t, compact) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `apple-option min-w-0 p-2 sm:p-2.5 text-left flex items-center gap-2 ${state.themeId === t.id ? 'selected' : ''}`;
+        btn.className = `apple-option min-w-0 ${compact ? 'p-1.5 gap-1.5' : 'p-2 sm:p-2.5 gap-2'} text-left flex items-center ${state.themeId === t.id ? 'selected' : ''}`;
         btn.innerHTML = `
-          <span class="w-6 h-6 rounded-full border shrink-0 flex items-center justify-center" style="background:${t.previewBg}; border-color:${t.previewAccent}">
+          <span class="${compact ? 'w-5 h-5' : 'w-6 h-6'} rounded-full border shrink-0 flex items-center justify-center" style="background:${t.previewBg}; border-color:${t.previewAccent}">
             <span class="w-2 h-2 rounded-full" style="background:${t.previewAccent}"></span>
           </span>
-          <span class="min-w-0"><span class="block text-xs font-semibold text-[#1D1D1F] leading-tight whitespace-normal break-words">${t.name}</span>${t.sub && memMode ? `<span class="theme-sub">${t.sub}</span>` : ''}</span>
+          <span class="min-w-0 flex-1"><span class="block ${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-[#1D1D1F] leading-tight whitespace-normal break-words">${t.name}</span>${t.sub && !compact ? `<span class="theme-sub">${t.sub}</span>` : ''}</span>
         `;
         btn.addEventListener('click', () => pickTheme(t));
-        rGrid.appendChild(btn);
-      });
+        return btn;
+      };
+      if (memMode) {
+        const mkGroup = (title, list, compact) => {
+          const h = document.createElement('div'); h.className = 'block text-xs font-semibold text-[#1D1D1F] pt-0.5'; h.textContent = title; rGrid.appendChild(h);
+          const g = document.createElement('div'); g.className = compact ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1.5';
+          list.forEach(t => g.appendChild(themeBtn(t, compact))); rGrid.appendChild(g);
+        };
+        mkGroup('Ticket & Film Themes', MEMORY_THEMES.filter(t => t.layout), false);
+        mkGroup('Other Themes', MEMORY_THEMES.filter(t => !t.layout), true);
+      } else {
+        REGULAR_THEMES.forEach(t => rGrid.appendChild(themeBtn(t, false)));
+      }
 
       // Frame border card
       const bdGrid = document.getElementById('borderStyleGrid');
@@ -2540,6 +2573,7 @@
           list.appendChild(wrap);
         });
       }
+      requestAnimationFrame(fitPreviews);
       if (!window._memFontsAsked) { window._memFontsAsked = true; ensureFonts().then(updateAllCanvases); }
 
       // Background card
