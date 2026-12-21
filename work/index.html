@@ -142,7 +142,12 @@
           <label for="stationEmail" class="block text-xs font-semibold text-[#1D1D1F]">Gmail</label>
           <input id="stationEmail" type="email" autocomplete="username" value="bhuvan.mtis@gmail.com" readonly class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-sm" />
           <label for="stationPassword" class="block text-xs font-semibold text-[#1D1D1F]">Password</label>
-          <input id="stationPassword" type="password" autocomplete="current-password" placeholder="Enter Supabase password" class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
+          <div class="relative">
+            <input id="stationPassword" type="password" autocomplete="current-password" placeholder="Enter Supabase password" class="w-full rounded-xl bg-white border border-black/10 pl-4 pr-12 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
+            <button id="toggleStationPassword" type="button" aria-label="Show password" aria-pressed="false" class="absolute inset-y-0 right-2 w-10 flex items-center justify-center text-[#6E6E73]" title="Show password">
+              <svg id="stationPasswordEyeIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
           <p id="stationAuthMessage" role="status" class="text-xs text-[#6E6E73] min-h-4"></p>
         </div>
         <button id="previewStationBtn" type="button" class="btn-primary w-full py-3 text-sm">Sign in and open Workstation</button>
@@ -601,6 +606,30 @@
     }
 
 
+    async function restoreWorkstationSession() {
+      const refreshToken=localStorage.getItem('aaroha_workstation_refresh_token');
+      if(!refreshToken)return false;
+      try{
+        const res=await fetch(ANALYTICS_CONFIG.url+'/auth/v1/token?grant_type=refresh_token',{
+          method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey},
+          body:JSON.stringify({refresh_token:refreshToken})
+        });
+        const body=await res.json().catch(()=>({}));
+        if(!res.ok||!body.access_token||String(body.user?.email||'').toLowerCase()!=='bhuvan.mtis@gmail.com'){
+          localStorage.removeItem('aaroha_workstation_refresh_token');return false;
+        }
+        if(body.refresh_token)localStorage.setItem('aaroha_workstation_refresh_token',body.refresh_token);
+        analyticsState.token=body.access_token;orderStatusState.token=body.access_token;state.operatorSession=body;
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('workstationScreen').classList.remove('hidden');
+        document.getElementById('headerControls').classList.remove('hidden');
+        document.getElementById('headerControls').classList.add('flex');
+        document.getElementById('orderStatusAuthPanel').classList.add('hidden');
+        document.getElementById('orderStatusManager').classList.remove('hidden');
+        renderAll();showWorkstationHome();return true;
+      }catch(e){return false;}
+    }
+
     async function unlockStation() {
       const email = 'bhuvan.mtis@gmail.com';
       const passwordInput = document.getElementById('stationPassword');
@@ -622,6 +651,7 @@
         analyticsState.token = body.access_token;
         orderStatusState.token = body.access_token;
         state.operatorSession = body;
+        if(body.refresh_token) localStorage.setItem('aaroha_workstation_refresh_token',body.refresh_token);
         passwordInput.value = '';
         document.getElementById('lockScreen').classList.add('hidden');
         document.getElementById('workstationScreen').classList.remove('hidden');
@@ -1688,6 +1718,13 @@
       document.getElementById('refreshSupabaseBtn').classList.add('hidden');
       document.getElementById('previewStationBtn').addEventListener('click', unlockStation);
       document.getElementById('stationPassword').addEventListener('keydown', e => { if (e.key === 'Enter') unlockStation(); });
+      document.getElementById('toggleStationPassword').addEventListener('click',()=>{
+        const input=document.getElementById('stationPassword'),btn=document.getElementById('toggleStationPassword'),icon=document.getElementById('stationPasswordEyeIcon');
+        const show=input.type==='password';input.type=show?'text':'password';
+        btn.setAttribute('aria-label',show?'Hide password':'Show password');btn.setAttribute('aria-pressed',String(show));btn.title=show?'Hide password':'Show password';
+        icon.innerHTML=show?'<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5"/>':'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+      });
+      await restoreWorkstationSession();
       document.getElementById('openWorkSectionBtn').addEventListener('click',openWorkSection);
       document.getElementById('openOrderStatusBtn').addEventListener('click',openOrderStatusSection);
       document.getElementById('orderStatusBackBtn').addEventListener('click',showWorkstationHome);
@@ -1704,6 +1741,7 @@
         orderStatusState.token=null;
         analyticsState.token=null;
         analyticsState.data=null;
+        localStorage.removeItem('aaroha_workstation_refresh_token');
         state.passcode = '';
         realtimeChannel = null;
         state.operatorSession = null;
