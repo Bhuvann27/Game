@@ -14,6 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Monoton&family=Pacifico&family=Permanent+Marker&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 
   <style>
     :root {
@@ -789,6 +790,17 @@
     </main>
   </div>
 
+  <div id="orderUploadModal" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-5" style="background:rgba(12,18,32,.38);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
+    <div class="apple-glass w-full max-w-sm rounded-[28px] p-6 text-center shadow-2xl">
+      <div class="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#EAF3FF] flex items-center justify-center text-[#0071E3]"><svg class="w-6 h-6 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg></div>
+      <h3 class="text-lg font-bold text-[#1D1D1F]">Placing your order</h3>
+      <p id="orderUploadMessage" class="mt-2 text-sm text-[#6E6E73]">Preparing secure order file…</p>
+      <div class="mt-5 h-2.5 rounded-full bg-black/[.07] overflow-hidden"><div id="orderUploadBar" class="h-full rounded-full bg-[#0071E3] transition-all duration-300" style="width:2%"></div></div>
+      <p id="orderUploadPercent" class="mt-2 text-xs font-bold text-[#0071E3]">2%</p>
+      <p class="mt-3 text-[11px] text-[#8A8A90]">Keep this page open until the upload finishes. If the connection drops, your order stays saved on this phone.</p>
+    </div>
+  </div>
+
   <!-- Premium floating cart: always visible, bottom-left, live design count (0, 1, 2 ...) -->
   <div id="floatingCartWrap" class="fixed left-4 z-50" style="bottom: calc(16px + env(safe-area-inset-bottom, 0px));">
     <button id="floatingCartBtn" type="button" aria-label="Open cart" class="cart-fab relative w-[58px] h-[58px] rounded-full flex items-center justify-center transition-transform active:scale-95">
@@ -963,6 +975,20 @@
       { id: 'maroon', name: 'Maroon', hex: '#541420' },
       { id: 'obsidian', name: 'Obsidian', hex: '#111018' }
     ];
+
+    // Customer drafts live in IndexedDB so large photo/design data survives refreshes.
+    const AAROHA_DRAFT_DB = 'aaroha26-customer-drafts';
+    let pendingOrderDraft = null;
+    let draftSaveTimer = null;
+    function openAarohaDraftDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(AAROHA_DRAFT_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('drafts'))req.result.createObjectStore('drafts');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+    async function saveAarohaDraft(){try{const db=await openAarohaDraftDB();const draft={route:state.route,format:state.format,photos:state.photos,themeId:state.themeId,borderStyle:state.borderStyle,bgColor:state.bgColor,mode:state.mode,caption:state.caption,note:state.note,hasHeading:state.hasHeading,hasNote:state.hasNote,showDate:state.showDate,captionFont:state.captionFont,headingSize:state.headingSize,noteSize:state.noteSize,borderTouched:state.borderTouched,bgTouched:state.bgTouched,cart:state.cart,studentName:document.getElementById('studentNameInput')?.value||'',studentPhone:document.getElementById('studentPhoneInput')?.value||'',pendingOrderDraft,savedAt:Date.now()};await new Promise((resolve,reject)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put(draft,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(e){console.warn('AAROHA draft could not be saved locally:',e);}}
+    function scheduleAarohaDraftSave(){clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(saveAarohaDraft,350);}
+    async function restoreAarohaDraft(){try{const db=await openAarohaDraftDB();const draft=await new Promise((resolve,reject)=>{const req=db.transaction('drafts','readonly').objectStore('drafts').get('current');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});db.close();if(!draft)return;['format','photos','themeId','borderStyle','bgColor','mode','caption','note','hasHeading','hasNote','showDate','captionFont','headingSize','noteSize','borderTouched','bgTouched','cart'].forEach(k=>{if(draft[k]!==undefined)state[k]=draft[k];});pendingOrderDraft=draft.pendingOrderDraft||null;const name=document.getElementById('studentNameInput'),phone=document.getElementById('studentPhoneInput');if(name)name.value=draft.studentName||'';if(phone)phone.value=draft.studentPhone||'';if(Array.isArray(state.cart)&&state.cart.length)showToast('Your saved cart has been restored.');if(pendingOrderDraft)showToast('An unfinished order is saved. Retry placing it from your cart.','warn');}catch(e){console.warn('AAROHA draft restore failed:',e);}}
+    window.addEventListener('pagehide',()=>{try{scheduleAarohaDraftSave();}catch(e){}});
+    document.addEventListener('input',scheduleAarohaDraftSave,true);
+    document.addEventListener('change',scheduleAarohaDraftSave,true);
+    document.addEventListener('click',scheduleAarohaDraftSave,true);
+    document.addEventListener('pointerup',scheduleAarohaDraftSave,true);
 
     // =========================================================================
     // STATE & PROPER NAVIGATION STACK
@@ -2909,6 +2935,7 @@
     }
 
     async function placeOrder() {
+      if (pendingOrderDraft) { try { await completePendingAarohaOrder(); } catch(e) { showToast(e.message||'Upload is still pending. Please retry.','warn'); } return; }
       if (!state.cart.length) { showToast('Add at least one design to your cart'); return; }
       const nameVal = document.getElementById('studentNameInput').value.trim();
       const phoneRaw = document.getElementById('studentPhoneInput').value.replace(/\D/g, '');
@@ -3012,46 +3039,48 @@
           designCount: totalDesigns
         }];
 
-        // Lightweight metadata-only record to Supabase (zero image bloat!)
-        await submitOrderToSupabase({
-          order_id: orderId,
-          student_name: nameVal,
-          student_phone: phoneRaw.slice(-10),
-          total_designs: totalDesigns,
-          total_copies: totalCopies,
-          total_amount_inr: grandTotal,
-          payment_status: 'unpaid',
-          print_status: 'pending',
-          designs: designsMeta
-        });
+          // Keep the encrypted order locally until Storage AND the order row both confirm.
+        const orderRecord = {order_id:orderId,student_name:nameVal,student_phone:phoneRaw.slice(-10),total_designs:totalDesigns,total_copies:totalCopies,total_amount_inr:grandTotal,payment_status:'unpaid',print_status:'pending',designs:designsMeta};
+        pendingOrderDraft = {orderId,fileName:encryptedFiles[0].fileName,blob:encryptedFiles[0].blob,orderRecord,grandTotal,totalCopies,totalDesigns,studentName:nameVal,studentPhone:phoneRaw.slice(-10),itemsSummary:designsMeta.map(d=>`Design #${d.design_index} (${d.format}, ${d.theme_name}): ${d.requested_copies}x`).join(' | ')};
+        await saveAarohaDraft();
+        showOrderUploadProgress('Preparing secure order file…', 2);
+        downloadPrintFile({files:encryptedFiles});
+        await completePendingAarohaOrder();
         trackAarohaEvent('order_created', 'confirmed', { order_id: orderId, total_copies: totalCopies, total_designs: totalDesigns });
 
-        const fileNamesList = encryptedFiles.map(f => f.fileName);
-        state.lastOrder = {
-          orderId,
-          files: encryptedFiles,
-          filename: fileNamesList.join(', '),
-          grandTotal,
-          totalCopies,
-          designCount: totalDesigns,
-          studentName: nameVal,
-          studentPhone: phoneRaw.slice(-10),
-          itemsSummary: designsMeta.map(d => `Design #${d.design_index} (${d.format}, ${d.theme_name}): ${d.requested_copies}x = Rs.${d.price_inr}`).join(' | ')
-        };
 
-        document.getElementById('confirmedOrderNum').textContent = orderId;
-        document.getElementById('confirmedFileName').textContent = fileNamesList.join(' & ');
-        document.getElementById('confirmedOrderMeta').textContent = `${nameVal} · ${totalDesigns} ${totalDesigns === 1 ? 'Design' : 'Designs'} · ${totalCopies} Copies · ₹${grandTotal}`;
-        document.getElementById('confirmedPayAmount').textContent = `₹${grandTotal}`;
-        resetConfirmSteps();
-
-        navigate('confirmed');
       } catch (err) {
         console.error('AAROHA order failed:', err);
         showToast(err && err.message ? err.message : 'Could not prepare order. Please try again.');
       } finally {
         btn.disabled = false; btn.innerHTML = prev;
       }
+    }
+
+    function showOrderUploadProgress(message,percent){const modal=document.getElementById('orderUploadModal');if(!modal)return;modal.classList.remove('hidden');document.getElementById('orderUploadMessage').textContent=message;document.getElementById('orderUploadPercent').textContent=Math.round(percent)+'%';document.getElementById('orderUploadBar').style.width=Math.max(0,Math.min(100,percent))+'%';}
+    function hideOrderUploadProgress(){document.getElementById('orderUploadModal')?.classList.add('hidden');}
+    async function uploadAarohaOrderFile(pending){
+      if(!window.tus?.Upload)throw new Error('Secure resumable upload could not load. Your order is saved on this phone. Retry when connected.');
+      const endpoint='https://czvkpmdvaoochgmkhzjt.storage.supabase.co/storage/v1/upload/resumable';
+      return new Promise((resolve,reject)=>{
+        const upload=new tus.Upload(pending.blob,{endpoint,retryDelays:[0,1500,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+SUPABASE_CONFIG.anonKey,'x-upsert':'true'},metadata:{bucketName:'aaroha-order-files',objectName:pending.fileName,contentType:'text/plain',cacheControl:'3600'},onError:error=>reject(error),onProgress:(sent,total)=>{const pct=total?Math.min(94,(sent/total)*90+5):5;showOrderUploadProgress('Uploading secure order file…',pct);},onSuccess:()=>resolve(pending.fileName)});
+        upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(reject);
+      });
+    }
+    async function completePendingAarohaOrder(){
+      const p=pendingOrderDraft;if(!p)return;
+      showOrderUploadProgress('Connecting to secure storage…',4);
+      const filePath=await uploadAarohaOrderFile(p);
+      showOrderUploadProgress('Saving your order details…',96);
+      await submitOrderToSupabase({...p.orderRecord,file_path:filePath});
+      trackAarohaEvent('order_created','confirmed',{order_id:p.orderId,total_copies:p.totalCopies,total_designs:p.totalDesigns});
+      state.lastOrder={orderId:p.orderId,files:[{fileName:p.fileName,blob:p.blob}],filename:p.fileName,grandTotal:p.grandTotal,totalCopies:p.totalCopies,designCount:p.totalDesigns,studentName:p.studentName,studentPhone:p.studentPhone,itemsSummary:p.itemsSummary};
+      document.getElementById('confirmedOrderNum').textContent=p.orderId;
+      document.getElementById('confirmedFileName').textContent=p.fileName;
+      document.getElementById('confirmedOrderMeta').textContent=p.studentName+' · '+p.totalDesigns+' designs · '+p.totalCopies+' copies · ₹'+p.grandTotal;
+      document.getElementById('confirmedPayAmount').textContent='₹'+p.grandTotal;
+      pendingOrderDraft=null;await saveAarohaDraft();hideOrderUploadProgress();
+      navigate('confirmed');
     }
 
     async function getNextOrderId() {
@@ -3130,11 +3159,9 @@
       if (firstTime) setTimeout(() => { try { $id('stepCard2').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 450);
     }
     function onOpenWhatsApp() {
-      const o = state.lastOrder; if (!o) return;
-      if (!printFileSaved) { showToast('First download the print file (Step 1).', 'warn'); return; }
-      trackAarohaEvent('whatsapp_opened', 'confirmed', { order_id: o.orderId });
-      if (IS_MOBILE) window.location.href = waAppUrl(o);     // opens the app and keeps this page alive
-      else window.open(waWebUrl(o), '_blank', 'noopener');
+      const o=state.lastOrder;if(!o)return;
+      trackAarohaEvent('whatsapp_opened','confirmed',{order_id:o.orderId});
+      if(IS_MOBILE)window.location.href=waAppUrl(o);else window.open(waWebUrl(o),'_blank','noopener');
     }
 
     function copyText(txt) {
@@ -3188,7 +3215,8 @@
     }
     window.addEventListener('load', scrollToTopInstant);
 
-    function init() {
+    async function init() {
+      await restoreAarohaDraft();
       trackAarohaEvent('page_view', 'welcome');
       scrollToTopInstant();
       const logoEl = document.getElementById('officialLogoSource');
@@ -3289,6 +3317,7 @@
       document.getElementById('placeOrderBtn').addEventListener('click', placeOrder);
       document.getElementById('downloadFileBtn').addEventListener('click', onDownloadPrintFile);
       document.getElementById('openWhatsappBtn').addEventListener('click', onOpenWhatsApp);
+      document.getElementById('confirmedTrackOrderBtn').addEventListener('click',()=>{document.getElementById('trackOrderModal').classList.remove('hidden');});
       document.getElementById('createAnotherOrderBtn').addEventListener('click', () => {
         state.cart = []; state.photos = [null, null, null]; state.lastOrder = null; state.navStack = []; resetConfirmSteps();
         navigate('welcome', false);
