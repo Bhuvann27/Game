@@ -287,6 +287,7 @@
         <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Daily activity</h3><p class="text-[11px] text-[#6E6E73]">Page visits, upload starts and orders</p></div><div class="flex flex-wrap gap-3 text-[10px] font-semibold text-[#6E6E73]"><span>● Visits</span><span class="text-[#D69B2D]">● Upload starts</span><span class="text-[#16A36A]">● Orders</span></div><div id="analyticsDaily" class="space-y-2"></div></section>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Traffic sources</h3><div id="analyticsSources" class="space-y-2"></div></section><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Device breakdown</h3><div id="analyticsDevices" class="space-y-2"></div></section></div>
         <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Device details</h3><p class="text-[11px] text-[#6E6E73]">Browser, operating system and model where the browser shares it</p></div><div id="analyticsDeviceDetails" class="space-y-2"></div></section>
+        <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div class="flex items-center justify-between gap-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Visitor activity history</h3><p class="text-[11px] text-[#6E6E73]">Permanent event log from Supabase, newest first</p></div><span id="analyticsActivityCount" class="text-[10px] text-[#6E6E73]"></span></div><div id="analyticsRecentEvents" class="space-y-2"></div><button id="analyticsActivityExpand" type="button" onclick="toggleAnalyticsActivity()" class="hidden text-xs font-semibold text-[#0071E3] pt-1">Expand all activity</button></section>
         <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Orders initiated</h3><p class="text-[11px] text-[#6E6E73]">Order ID and full order summary, newest first</p></div><div id="analyticsOrders" class="space-y-3"></div></section>
         
         <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Event breakdown</h3><div id="analyticsEvents" class="space-y-2"></div></section>
@@ -345,6 +346,8 @@
       email: 'bnonlyuser@gmail.com'
     };
     const analyticsState = { token: null, range: '6h', data: null, requestId: 0 };
+    let analyticsShowAllActivity = false;
+    function toggleAnalyticsActivity(){analyticsShowAllActivity=!analyticsShowAllActivity;if(analyticsState.data)renderAnalytics(analyticsState.data);}
     function analyticsEl(id) { return document.getElementById(id); }
     function analyticsEscape(value) {
       return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
@@ -476,7 +479,15 @@
       const events=data.events||[];
       analyticsEl('analyticsEvents').innerHTML=events.length?events.map(function(x){return '<div class="flex items-center justify-between gap-3 text-xs border-b border-black/[0.05] pb-2"><span class="text-[#4B5563]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</span><strong class="text-[#1D1D1F] tabular-nums">'+Number(x.count||0)+' <span class="text-[10px] font-normal text-[#6E6E73]">· '+Number(x.sessions||0)+' sessions</span></strong></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No visitor events recorded yet. New visits will appear here.</p>';
       const recent=data.recent_events||[];
-      analyticsEl('analyticsRecentEvents').innerHTML=recent.length?recent.map(function(x){return '<div class="flex items-start justify-between gap-3 border-b border-black/[0.05] pb-2 text-xs"><div><p class="font-semibold text-[#1D1D1F]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</p><p class="text-[10px] text-[#6E6E73]">'+analyticsEscape(labels[x.route]||x.route||'—')+(x.format?' · '+analyticsEscape(x.format):'')+'</p></div><span class="text-[10px] text-[#6E6E73] whitespace-nowrap">'+analyticsEscape(analyticsDate(x.created_at,true))+'</span></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No recent visitor activity yet.</p>';
+      const visibleActivity=analyticsShowAllActivity?recent:recent.slice(0,20);
+      analyticsEl('analyticsActivityCount').textContent=recent.length+' activities';
+      analyticsEl('analyticsRecentEvents').innerHTML=visibleActivity.length?visibleActivity.map(function(x){
+        const device=[x.model,x.browser,x.os].filter(Boolean).join(' · ')||'Device details unavailable for this older visit';
+        return '<div class="rounded-xl border border-black/[0.06] bg-white px-3 py-2.5"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="font-semibold text-xs text-[#1D1D1F]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</p><p class="text-[10px] text-[#6E6E73] mt-0.5">'+analyticsEscape(labels[x.route]||x.route||'Page visit')+(x.format?' · '+analyticsEscape(x.format):'')+'</p><p class="text-[10px] text-[#4B5563] mt-1">'+analyticsEscape(x.device_type||'unknown device')+' · '+analyticsEscape(device)+'</p></div><span class="text-[10px] text-[#6E6E73] whitespace-nowrap">'+analyticsEscape(analyticsDate(x.created_at,true))+'</span></div></div>';
+      }).join(''):'<p class="text-xs text-[#6E6E73]">No visitor activity recorded in this date range.</p>';
+      const expand=analyticsEl('analyticsActivityExpand');
+      expand.classList.toggle('hidden',recent.length<=20);
+      expand.textContent=analyticsShowAllActivity?'Show latest 20':'Expand all activity';
       analyticsEl('analyticsWindowLabel').textContent={'1h':'Last 1 hour','2h':'Last 2 hours','4h':'Last 4 hours','6h':'Last 6 hours','24h':'Last 24 hours','7d':'Last 7 days','30d':'Last 30 days','all':'All available data'}[analyticsState.range];
       document.querySelectorAll('.analytics-range').forEach(function(btn){const active=btn.dataset.analyticsRange===analyticsState.range;btn.classList.toggle('bg-[#0071E3]',active);btn.classList.toggle('text-white',active);btn.classList.toggle('border-[#0071E3]',active);});
     }
