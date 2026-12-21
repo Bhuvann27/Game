@@ -135,10 +135,17 @@
         </div>
 
         <div class="rounded-2xl bg-[#0071E3]/[0.07] border border-[#0071E3]/10 p-4 text-left">
-          <p class="text-sm font-semibold text-[#1D1D1F]">Temporary preview access</p>
-          <p class="text-xs text-[#6E6E73] mt-1">Temporary access for the print desk. Import the students’ encrypted TXT files, set copy counts, arrange sheets and print. Orders stay in this browser session only.</p>
+          <p class="text-sm font-semibold text-[#1D1D1F]">Authorised team access</p>
+          <p class="text-xs text-[#6E6E73] mt-1">Sign in with the approved Supabase account to open Work, Order Status and Analytics.</p>
         </div>
-        <button id="previewStationBtn" type="button" class="btn-primary w-full py-3 text-sm">Open Print Station</button>
+        <div class="space-y-2 text-left">
+          <label for="stationEmail" class="block text-xs font-semibold text-[#1D1D1F]">Gmail</label>
+          <input id="stationEmail" type="email" autocomplete="username" value="bhuvan.mtis@gmail.com" readonly class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-sm" />
+          <label for="stationPassword" class="block text-xs font-semibold text-[#1D1D1F]">Password</label>
+          <input id="stationPassword" type="password" autocomplete="current-password" placeholder="Enter Supabase password" class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-sm focus:outline-none focus:border-[#0071E3]" />
+          <p id="stationAuthMessage" role="status" class="text-xs text-[#6E6E73] min-h-4"></p>
+        </div>
+        <button id="previewStationBtn" type="button" class="btn-primary w-full py-3 text-sm">Sign in and open Workstation</button>
       </div>
     </main>
 
@@ -162,7 +169,7 @@
         <div class="flex items-center gap-3"><button id="orderStatusBackBtn" type="button" class="btn-secondary px-3 py-2 text-xs">← Back</button><div><p class="text-[10px] uppercase tracking-[.16em] font-bold text-[#0071E3]">AAROHA-26</p><h2 class="text-xl font-bold text-[#1D1D1F]">Order Status</h2></div></div>
         <section id="orderStatusAuthPanel" class="apple-glass rounded-[26px] p-5 sm:p-7 max-w-md mx-auto space-y-4">
           <div class="w-11 h-11 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center text-xl">⌑</div>
-          <div><h3 class="text-lg font-bold text-[#1D1D1F]">Operator verification</h3><p class="text-xs text-[#6E6E73] mt-1">Order and payment controls are private. Verify with the authorised team email to continue.</p><p class="text-sm font-semibold text-[#1D1D1F] mt-2">bnonlyuser@gmail.com</p></div>
+          <div><h3 class="text-lg font-bold text-[#1D1D1F]">Operator verification</h3><p class="text-xs text-[#6E6E73] mt-1">Order and payment controls are private. Verify with the authorised team email to continue.</p><p class="text-sm font-semibold text-[#1D1D1F] mt-2">bhuvan.mtis@gmail.com</p></div>
           <button id="orderStatusSendOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Send one-time code</button>
           <div id="orderStatusOtpFields" class="hidden space-y-2"><label for="orderStatusOtpInput" class="block text-xs font-semibold text-[#1D1D1F]">6-digit email code</label><input id="orderStatusOtpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code" class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-center text-xl tracking-[.35em] font-semibold focus:outline-none focus:border-[#0071E3]" /><button id="orderStatusVerifyOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Verify and open orders</button></div>
           <p id="orderStatusAuthMessage" class="text-xs text-[#6E6E73] min-h-4" role="status"></p>
@@ -311,7 +318,7 @@
       <section id="analyticsAuthPanel" class="hidden max-w-md mx-auto mt-8 apple-glass rounded-[26px] p-5 sm:p-7 space-y-4">
         <div class="w-12 h-12 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center text-2xl">▥</div>
         <div><h3 class="text-lg font-semibold text-[#1D1D1F]">Operator verification</h3><p class="text-xs text-[#6E6E73] mt-1 leading-relaxed">Analytics is protected separately from the temporary print desk. Send a one-time code to the authorized operator email, then enter it below.</p></div>
-        <div class="rounded-xl bg-white/80 border border-black/[0.07] p-3"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Authorized account</p><p class="text-sm font-semibold text-[#1D1D1F] mt-1">bnonlyuser@gmail.com</p></div>
+        <div class="rounded-xl bg-white/80 border border-black/[0.07] p-3"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Authorized account</p><p class="text-sm font-semibold text-[#1D1D1F] mt-1">bhuvan.mtis@gmail.com</p></div>
         <button id="analyticsSendOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Send one-time code</button>
         <div id="analyticsOtpPanel" class="hidden space-y-2"><label for="analyticsOtpInput" class="block text-xs font-semibold text-[#1D1D1F]">6-digit email code</label><input id="analyticsOtpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code" class="w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-center text-xl tracking-[0.35em] font-semibold focus:outline-none focus:border-[#0071E3]" /><button id="analyticsVerifyOtpBtn" type="button" class="btn-primary w-full py-3 text-sm">Verify and open analytics</button></div>
         <p id="analyticsAuthStatus" role="status" class="text-xs text-[#6E6E73] min-h-4"></p>
@@ -386,7 +393,7 @@
     const ANALYTICS_CONFIG = {
       url: 'https://czvkpmdvaoochgmkhzjt.supabase.co',
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6dmtwbWR2YW9vY2hnbWtoemp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1ODE1OTIsImV4cCI6MjEwODE1NzU5Mn0.U8LQPAJXVewAqs7LFgydAyFZxlGtA6Qfm05MPC0JOnQ',
-      email: 'bnonlyuser@gmail.com'
+      email: 'bhuvan.mtis@gmail.com'
     };
     const analyticsState = { token: null, range: '6h', data: null, requestId: 0 };
     const orderStatusState={token:null,orders:[],loading:false};
@@ -465,6 +472,7 @@
     function openAnalytics() {
       analyticsEl('analyticsModal').classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
+      if (!analyticsState.token) { closeAnalytics(); showToast('Sign in to the Workstation first.'); return; }
       analyticsEl('analyticsAuthPanel').classList.add('hidden');
       analyticsEl('analyticsDashboard').classList.remove('hidden');
       loadAnalytics();
@@ -593,17 +601,43 @@
     }
 
 
-    // Temporary preview mode: no operator credentials are requested.
-    // Live order reads/updates remain unavailable until authenticated access is restored.
     async function unlockStation() {
-      state.passcode = 'AAROHA-26-MIMS';
-      document.getElementById('lockScreen').classList.add('hidden');
-      document.getElementById('workstationScreen').classList.remove('hidden');
-      document.getElementById('headerControls').classList.remove('hidden');
-      document.getElementById('headerControls').classList.add('flex');
-      renderAll();
-      showWorkstationHome();
-      showToast('Workstation ready. Choose Work or Order Status.');
+      const email = 'bhuvan.mtis@gmail.com';
+      const passwordInput = document.getElementById('stationPassword');
+      const message = document.getElementById('stationAuthMessage');
+      const button = document.getElementById('previewStationBtn');
+      const password = passwordInput.value;
+      if (!password) { message.textContent = 'Enter your password.'; passwordInput.focus(); return; }
+      button.disabled = true; button.textContent = 'Signing in…';
+      message.textContent = 'Verifying your authorised account…';
+      try {
+        const res = await fetch(ANALYTICS_CONFIG.url + '/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': ANALYTICS_CONFIG.anonKey },
+          body: JSON.stringify({ email, password })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.msg || body.message || body.error_description || 'Email or password is incorrect.');
+        if (!body.access_token || String(body.user?.email || '').toLowerCase() !== email) throw new Error('This Gmail is not authorised for the Workstation.');
+        analyticsState.token = body.access_token;
+        orderStatusState.token = body.access_token;
+        state.operatorSession = body;
+        passwordInput.value = '';
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('workstationScreen').classList.remove('hidden');
+        document.getElementById('headerControls').classList.remove('hidden');
+        document.getElementById('headerControls').classList.add('flex');
+        document.getElementById('orderStatusAuthPanel').classList.add('hidden');
+        document.getElementById('orderStatusManager').classList.remove('hidden');
+        renderAll();
+        showWorkstationHome();
+        showToast('Signed in. Workstation ready.');
+      } catch (e) {
+        message.textContent = e.message || 'Sign-in failed.';
+        message.className = 'text-xs min-h-4 text-red-600';
+      } finally {
+        button.disabled = false; button.textContent = 'Sign in and open Workstation';
+      }
     }
 
     let toastTimer = null;
@@ -1653,6 +1687,7 @@
     async function init() {
       document.getElementById('refreshSupabaseBtn').classList.add('hidden');
       document.getElementById('previewStationBtn').addEventListener('click', unlockStation);
+      document.getElementById('stationPassword').addEventListener('keydown', e => { if (e.key === 'Enter') unlockStation(); });
       document.getElementById('openWorkSectionBtn').addEventListener('click',openWorkSection);
       document.getElementById('openOrderStatusBtn').addEventListener('click',openOrderStatusSection);
       document.getElementById('orderStatusBackBtn').addEventListener('click',showWorkstationHome);
@@ -1667,12 +1702,16 @@
 
       document.getElementById('lockStationBtn').addEventListener('click', async () => {
         orderStatusState.token=null;
+        analyticsState.token=null;
+        analyticsState.data=null;
         state.passcode = '';
         realtimeChannel = null;
         state.operatorSession = null;
         document.getElementById('workstationScreen').classList.add('hidden');
         document.getElementById('headerControls').classList.add('hidden');
         document.getElementById('lockScreen').classList.remove('hidden');
+        document.getElementById('stationPassword').value='';
+        document.getElementById('stationAuthMessage').textContent='Signed out.';
       });
 
       document.getElementById('orderFileInput').addEventListener('change', (e) => {
