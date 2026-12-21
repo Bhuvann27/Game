@@ -987,9 +987,17 @@
     let pendingOrderDraft = null;
     let draftSaveTimer = null;
     function openAarohaDraftDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(AAROHA_DRAFT_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('drafts'))req.result.createObjectStore('drafts');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-    async function saveAarohaDraft(){try{const db=await openAarohaDraftDB();const draft={route:state.route,format:state.format,photos:state.photos,themeId:state.themeId,borderStyle:state.borderStyle,bgColor:state.bgColor,mode:state.mode,caption:state.caption,note:state.note,hasHeading:state.hasHeading,hasNote:state.hasNote,showDate:state.showDate,captionFont:state.captionFont,headingSize:state.headingSize,noteSize:state.noteSize,borderTouched:state.borderTouched,bgTouched:state.bgTouched,cart:state.cart,studentName:document.getElementById('studentNameInput')?.value||'',studentPhone:document.getElementById('studentPhoneInput')?.value||'',pendingOrderDraft,savedAt:Date.now()};await new Promise((resolve,reject)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put(draft,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(e){console.warn('AAROHA draft could not be saved locally:',e);}}
+    async function photoForAarohaStorage(photo){
+      if(!photo)return null;const out={...photo};const img=photo.img;delete out.img;
+      if(img&&img.src){if(img.src.startsWith('data:'))out.imgDataUrl=img.src;else{const c=document.createElement('canvas');c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);out.imgDataUrl=c.toDataURL('image/jpeg',0.92);}}
+      return out;
+    }
+    async function photoFromAarohaStorage(photo){
+      if(!photo)return null;const out={...photo};const src=out.imgDataUrl;delete out.imgDataUrl;if(src){const img=new Image();img.src=src;try{await img.decode();}catch(e){await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});}out.img=img;}return out;
+    }
+    async function saveAarohaDraft(){try{const packedPhotos=await Promise.all((state.photos||[]).map(photoForAarohaStorage));const packedCart=await Promise.all((state.cart||[]).map(async item=>({...item,photos:await Promise.all((item.photos||[]).map(photoForAarohaStorage))})));const db=await openAarohaDraftDB();const draft={route:state.route,format:state.format,photos:packedPhotos,themeId:state.themeId,borderStyle:state.borderStyle,bgColor:state.bgColor,mode:state.mode,caption:state.caption,note:state.note,hasHeading:state.hasHeading,hasNote:state.hasNote,showDate:state.showDate,captionFont:state.captionFont,headingSize:state.headingSize,noteSize:state.noteSize,borderTouched:state.borderTouched,bgTouched:state.bgTouched,cart:packedCart,studentName:document.getElementById('studentNameInput')?.value||'',studentPhone:document.getElementById('studentPhoneInput')?.value||'',pendingOrderDraft,savedAt:Date.now()};await new Promise((resolve,reject)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put(draft,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(e){console.warn('AAROHA draft could not be saved locally:',e);}}
     function scheduleAarohaDraftSave(){clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(saveAarohaDraft,350);}
-    async function restoreAarohaDraft(){try{const db=await openAarohaDraftDB();const draft=await new Promise((resolve,reject)=>{const req=db.transaction('drafts','readonly').objectStore('drafts').get('current');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});db.close();if(!draft)return;['format','photos','themeId','borderStyle','bgColor','mode','caption','note','hasHeading','hasNote','showDate','captionFont','headingSize','noteSize','borderTouched','bgTouched','cart'].forEach(k=>{if(draft[k]!==undefined)state[k]=draft[k];});pendingOrderDraft=draft.pendingOrderDraft||null;const name=document.getElementById('studentNameInput'),phone=document.getElementById('studentPhoneInput');if(name)name.value=draft.studentName||'';if(phone)phone.value=draft.studentPhone||'';if(Array.isArray(state.cart)&&state.cart.length)showToast('Your saved cart has been restored.');if(pendingOrderDraft)showToast('An unfinished order is saved. Retry placing it from your cart.','warn');}catch(e){console.warn('AAROHA draft restore failed:',e);}}
+    async function restoreAarohaDraft(){try{const db=await openAarohaDraftDB();const draft=await new Promise((resolve,reject)=>{const req=db.transaction('drafts','readonly').objectStore('drafts').get('current');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});db.close();if(!draft)return;['format','themeId','borderStyle','bgColor','mode','caption','note','hasHeading','hasNote','showDate','captionFont','headingSize','noteSize','borderTouched','bgTouched'].forEach(k=>{if(draft[k]!==undefined)state[k]=draft[k];});state.photos=await Promise.all((draft.photos||[null,null,null]).map(photoFromAarohaStorage));state.cart=await Promise.all((draft.cart||[]).map(async item=>({...item,photos:await Promise.all((item.photos||[]).map(photoFromAarohaStorage))})));pendingOrderDraft=draft.pendingOrderDraft||null;const name=document.getElementById('studentNameInput'),phone=document.getElementById('studentPhoneInput');if(name)name.value=draft.studentName||'';if(phone)phone.value=draft.studentPhone||'';if(Array.isArray(state.cart)&&state.cart.length)showToast('Your saved cart has been restored.');if(pendingOrderDraft)showToast('An unfinished order is saved. Retry placing it from your cart.','warn');}catch(e){console.warn('AAROHA draft restore failed:',e);}}
     window.addEventListener('pagehide',()=>{try{scheduleAarohaDraftSave();}catch(e){}});
     document.addEventListener('input',scheduleAarohaDraftSave,true);
     document.addEventListener('change',scheduleAarohaDraftSave,true);
@@ -2393,6 +2401,7 @@
           copies: 2,
           squadCount: 3
         });
+        await saveAarohaDraft();
         trackAarohaEvent('design_added_to_cart', state.route, { cart_designs: state.cart.length });
         // Back to the home screen so they can create another design; the floating cart counts up
         state.photos = [null, null, null];
@@ -2811,6 +2820,7 @@
       try {
         const img = await loadAnyImageFile(file);
         state.photos[getActivePhotoIndex()] = { img, zoom: 1, x: 0, y: 0, rotation: 0 };
+        await saveAarohaDraft();
         trackAarohaEvent('photo_uploaded', state.route, { photo_index: getActivePhotoIndex() });
         renderCurrentRoute();
       } catch (e) {
