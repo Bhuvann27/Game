@@ -788,11 +788,9 @@
       <div class="track-flip-stage">
         <div id="trackFlipCard" class="track-flip-card">
           <section class="track-flip-face track-card-front apple-glass track-glow p-5 sm:p-6 flex flex-col justify-center">
-            <div class="mx-auto mb-4 w-14 h-14 rounded-2xl bg-white/80 border border-white shadow-sm flex items-center justify-center text-[#0071E3]"><svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 18.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M8 12h8M8 16h5"/></svg></div>
-            <h3 class="text-xl font-bold text-center text-[#1D1D1F]">Your order, in progress.</h3>
+            <h3 class="text-xl font-bold text-center text-[#1D1D1F]">Check your order status</h3>
             <p class="text-sm text-center text-[#6E6E73] mt-1 mb-6">Enter the Order ID you received after placing your order.</p>
             <form id="trackOrderForm" class="space-y-3">
-              <label for="trackOrderInput" class="block text-xs font-semibold text-[#4B5563]">Order ID</label>
               <input id="trackOrderInput" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="e.g. A26-259" class="apple-input w-full px-4 py-3.5 text-base font-bold tracking-wide uppercase" required pattern="A26-[0-9]{1,8}" />
               <p id="trackOrderError" class="hidden text-xs text-red-600" role="status"></p>
               <button id="trackOrderSubmitBtn" type="submit" class="btn-apple-primary w-full py-3.5 text-sm font-bold">Check order status</button>
