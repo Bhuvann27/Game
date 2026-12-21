@@ -748,29 +748,7 @@
               <span class="w-9 h-9 shrink-0 rounded-full bg-[#1D1D1F] text-white text-base font-extrabold flex items-center justify-center">2</span>
               <h3 class="text-[20px] font-bold text-[#1D1D1F]">Get payment QR on WhatsApp</h3>
             </div>
-            <ul class="hidden">
-            <li class="flex items-center gap-3.5">
-              <span class="w-12 h-12 shrink-0 rounded-full bg-[#E9FAEF] flex items-center justify-center"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.2-8.2"/></svg></span>
-              <span class="text-[17px] font-bold text-[#1D1D1F] leading-snug">Tap the <span class="text-[#15803D]">attach</span> icon</span>
-            </li>
-            <li class="flex items-center gap-3.5">
-              <span class="w-12 h-12 shrink-0 rounded-full bg-[#E9FAEF] flex items-center justify-center"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
-              <span class="text-[17px] font-bold text-[#1D1D1F] leading-snug">Choose <span class="text-[#15803D]">Document</span></span>
-            </li>
-            <li class="flex items-center gap-3.5">
-              <span class="w-12 h-12 shrink-0 rounded-full bg-[#E9FAEF] flex items-center justify-center"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>
-              <span class="text-[17px] font-bold text-[#1D1D1F] leading-snug">Tap <span class="text-[#15803D]">Browse documents</span></span>
-            </li>
-            <li class="flex items-center gap-3.5">
-              <span class="w-12 h-12 shrink-0 rounded-full bg-[#E9FAEF] flex items-center justify-center"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg></span>
-              <span class="text-[17px] font-bold text-[#1D1D1F] leading-snug">Pick <span id="confirmedFileName" class="px-2 py-0.5 rounded-lg bg-[#E9FAEF] border border-[#25D366]/60 text-[#15803D] break-all">A26-200.txt</span></span>
-            </li>
-            <li class="flex items-center gap-3.5">
-              <span class="w-12 h-12 shrink-0 rounded-full bg-[#E9FAEF] flex items-center justify-center"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></span>
-              <span class="text-[17px] font-bold text-[#1D1D1F] leading-snug">Tap <span class="text-[#15803D]">Send</span></span>
-            </li>
-            </ul>
-            <button id="openWhatsappBtn" type="button" aria-disabled="true" class="btn-whatsapp w-full py-4 text-base font-bold inline-flex items-center justify-center opacity-45">Redirect to WhatsApp</button>
+            <button id="openWhatsappBtn" type="button" aria-disabled="true" class="btn-whatsapp w-full py-4 text-base font-bold inline-flex items-center justify-center opacity-45">Get payment QR on WhatsApp</button>
           </div>
 
           <div class="apple-glass rounded-[28px] p-5 flex items-center gap-3">
@@ -2849,13 +2827,13 @@
     }
 
     async function submitOrderToSupabase(orderRecord) {
-      const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}`, {
+      const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=order_id`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'apikey': SUPABASE_CONFIG.anonKey,
           'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
-          'Prefer': 'return=minimal'
+          'Prefer': 'resolution=ignore-duplicates,return=minimal'
         },
         body: JSON.stringify(orderRecord)
       });
@@ -3080,7 +3058,7 @@
       if(!window.tus?.Upload)throw new Error('Secure resumable upload could not load. Your order is saved on this phone. Retry when connected.');
       const endpoint='https://czvkpmdvaoochgmkhzjt.storage.supabase.co/storage/v1/upload/resumable';
       return new Promise((resolve,reject)=>{
-        const upload=new tus.Upload(pending.blob,{endpoint,retryDelays:[0,1500,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+SUPABASE_CONFIG.anonKey},metadata:{bucketName:'aaroha-order-files',objectName:pending.fileName,contentType:'text/plain',cacheControl:'3600'},onError:error=>reject(error),onProgress:(sent,total)=>{const pct=total?Math.min(94,(sent/total)*90+5):5;showOrderUploadProgress('Uploading secure order file…',pct);},onSuccess:()=>resolve(pending.fileName)});
+        const upload=new tus.Upload(pending.blob,{endpoint,retryDelays:[0,1500,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+SUPABASE_CONFIG.anonKey},metadata:{bucketName:'aaroha-order-files',objectName:pending.fileName,contentType:'text/plain',cacheControl:'3600'},onError:error=>reject(error),onProgress:(sent,total)=>{const pct=total?Math.min(94,(sent/total)*90+5):5;showOrderUploadProgress('Uploading secure order file…',pct);},onSuccess:()=>resolve(pending.fileName)});
         upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(reject);
       });
     }
