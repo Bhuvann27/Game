@@ -2843,7 +2843,10 @@
       });
       if (!res.ok) {
         const detail = await res.text().catch(() => '');
-        throw new Error(`Your contact details could not reach our server (${res.status}). Please use WhatsApp help so we can assist.`);
+        console.error('AAROHA order registration rejected:', {status:res.status,body:detail});
+        let reason=detail;
+        try{const parsed=JSON.parse(detail);reason=parsed.message||parsed.error_description||parsed.hint||parsed.details||parsed.code||detail;}catch(e){}
+        throw new Error(`Order registration failed (${res.status}): ${String(reason||'Server rejected the request').slice(0,220)}. Your details remain saved on this phone. Use WhatsApp help if needed.`);
       }
       return true;
     }
