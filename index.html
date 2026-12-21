@@ -213,6 +213,9 @@
       border-radius: 14px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
+    .checkout-field-invalid{border-color:#DC2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.10)!important}
+    #studentNameInput,#studentPhoneInput{scroll-margin-top:18px;scroll-margin-bottom:180px}
+    @media(max-width:640px){#viewCart{scroll-padding-bottom:180px}#studentNameError,#studentPhoneError{scroll-margin-bottom:180px}}
     .apple-input:focus {
       outline: none;
       border-color: var(--apple-blue);
@@ -679,8 +682,8 @@
           <div class="bg-white/80 rounded-2xl p-4 border border-black/[0.06] space-y-3">
             <div class="text-xs font-semibold text-[#1D1D1F]">Your Details</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input id="studentNameInput" type="text" placeholder="Your Full Name" autocomplete="name" class="apple-input px-3.5 py-2.5 text-sm text-[#1D1D1F]" />
-              <input id="studentPhoneInput" type="tel" placeholder="WhatsApp Number (10 digits)" autocomplete="tel" maxlength="14" class="apple-input px-3.5 py-2.5 text-sm text-[#1D1D1F]" />
+              <div class="min-w-0"><input id="studentNameInput" type="text" placeholder="Your Full Name" autocomplete="name" aria-describedby="studentNameError" class="apple-input w-full px-3.5 py-2.5 text-sm text-[#1D1D1F]" /><p id="studentNameError" class="hidden mt-1.5 rounded-lg border border-red-300 bg-red-50 px-2.5 py-2 text-[11px] font-semibold leading-snug text-red-700" role="alert"></p></div>
+              <div class="min-w-0"><input id="studentPhoneInput" type="tel" inputmode="tel" placeholder="WhatsApp Number (10 digits)" autocomplete="tel" maxlength="14" aria-describedby="studentPhoneError" class="apple-input w-full px-3.5 py-2.5 text-sm text-[#1D1D1F]" /><p id="studentPhoneError" class="hidden mt-1.5 rounded-lg border border-red-300 bg-red-50 px-2.5 py-2 text-[11px] font-semibold leading-snug text-red-700" role="alert"></p></div>
             </div>
           </div>
 
@@ -2921,7 +2924,8 @@
         const done=i<=current;
         return '<div class="flex gap-3 relative"><div class="w-7 shrink-0 flex flex-col items-center"><span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold '+(done?'bg-[#0071E3] text-white':'bg-black/[.06] text-[#8A8A90]')+'">'+(done?'✓':(i+1))+'</span>'+(i<steps.length-1?'<span class="w-px h-8 '+(i<current?'bg-[#0071E3]/50':'bg-black/10')+'"></span>':'')+'</div><div class="min-w-0 pb-3"><p class="text-sm font-bold '+(i===current?'text-[#0071E3]':'text-[#1D1D1F]')+'">'+s.label+'</p><p class="text-[11px] text-[#6E6E73]">'+(s.detail||'')+'</p></div></div>';
       }).join('');
-      document.getElementById('trackOrderResult').innerHTML='<div class="flex items-center justify-between gap-2 mb-4"><span class="text-[10px] uppercase tracking-[.16em] font-bold text-[#0071E3]">Order progress</span><button id="trackAgainBtn" type="button" class="text-xs font-semibold text-[#0071E3]">Track another</button></div><div class="rounded-2xl bg-white/75 border border-white p-4 mb-5"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Order ID</p><p class="text-2xl font-extrabold tracking-tight text-[#1D1D1F]">'+data.order_id+'</p><div class="mt-3 inline-flex items-center gap-2 rounded-full bg-[#0071E3]/[.08] px-3 py-1.5 text-xs font-bold text-[#005DBB]"><span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>'+steps[current].label+'</div></div><div class="space-y-0">'+rows+'</div>';
+      const cancelled=data.order_state==='cancelled';
+      document.getElementById('trackOrderResult').innerHTML='<div class="flex items-center justify-between gap-2 mb-4"><span class="text-[10px] uppercase tracking-[.16em] font-bold text-[#0071E3]">Order progress</span><button id="trackAgainBtn" type="button" class="text-xs font-semibold text-[#0071E3]">Track another</button></div><div class="rounded-2xl bg-white/75 border border-white p-4 mb-5"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Order ID</p><p class="text-2xl font-extrabold tracking-tight text-[#1D1D1F]">'+data.order_id+'</p><div class="mt-3 inline-flex items-center gap-2 rounded-full '+(cancelled?'bg-red-100 text-red-700':'bg-[#0071E3]/[.08] text-[#005DBB]')+' px-3 py-1.5 text-xs font-bold"><span class="w-1.5 h-1.5 rounded-full '+(cancelled?'bg-red-600':'bg-[#0071E3]')+'"></span>'+(cancelled?'Order cancelled':steps[current].label)+'</div>'+(cancelled?'<p class="mt-3 text-xs font-semibold text-red-700">This order was cancelled. Contact the AAROHA team if you need help.</p>':'')+'</div>'+(cancelled?'':'<div class="space-y-0">'+rows+'</div>');
       document.getElementById('trackAgainBtn').addEventListener('click',()=>{document.getElementById('trackFlipCard').classList.remove('is-revealed');document.getElementById('trackOrderInput').value='';});
       document.getElementById('trackFlipCard').classList.add('is-revealed');
     }
@@ -2944,10 +2948,21 @@
     async function placeOrder() {
       if (pendingOrderDraft) { try { await completePendingAarohaOrder(); } catch(e) { showToast(e.message||'Upload is still pending. Please retry.','warn'); } return; }
       if (!state.cart.length) { showToast('Add at least one design to your cart'); return; }
-      const nameVal = document.getElementById('studentNameInput').value.trim();
-      const phoneRaw = document.getElementById('studentPhoneInput').value.replace(/\D/g, '');
-      if (!nameVal) { showToast('Please enter your name'); document.getElementById('studentNameInput').focus(); return; }
-      if (phoneRaw.length < 10) { showToast('Please enter a valid 10-digit WhatsApp number'); document.getElementById('studentPhoneInput').focus(); return; }
+      const nameInput=document.getElementById('studentNameInput'),phoneInput=document.getElementById('studentPhoneInput');
+      const nameVal=nameInput.value.trim();
+      let phoneRaw=phoneInput.value.replace(/\D/g,'');
+      if(phoneRaw.length===12&&phoneRaw.startsWith('91'))phoneRaw=phoneRaw.slice(2);
+      const nameError=document.getElementById('studentNameError'),phoneError=document.getElementById('studentPhoneError');
+      function checkoutFieldError(input,error,message){
+        error.textContent=message;error.classList.remove('hidden');input.classList.add('checkout-field-invalid');input.setAttribute('aria-invalid','true');
+        input.focus({preventScroll:true});setTimeout(()=>{input.scrollIntoView({behavior:'smooth',block:'center'});},90);
+      }
+      nameError.classList.add('hidden');phoneError.classList.add('hidden');
+      nameInput.classList.remove('checkout-field-invalid');phoneInput.classList.remove('checkout-field-invalid');
+      nameInput.removeAttribute('aria-invalid');phoneInput.removeAttribute('aria-invalid');
+      if(nameVal.length<2){checkoutFieldError(nameInput,nameError,'Enter your full name (at least 2 characters) before placing the order.');return;}
+      if(phoneRaw.length!==10){checkoutFieldError(phoneInput,phoneError,'Enter a valid 10-digit WhatsApp number. We need it to contact you about your order.');return;}
+      phoneInput.value=phoneRaw;
       trackAarohaEvent('order_started', state.route, { cart_designs: state.cart.length });
 
       const btn = document.getElementById('placeOrderBtn');
