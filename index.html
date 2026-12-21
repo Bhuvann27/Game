@@ -3065,7 +3065,7 @@
       if(!window.tus?.Upload)throw new Error('Secure resumable upload could not load. Your order is saved on this phone. Retry when connected.');
       const endpoint='https://czvkpmdvaoochgmkhzjt.storage.supabase.co/storage/v1/upload/resumable';
       return new Promise((resolve,reject)=>{
-        const upload=new tus.Upload(pending.blob,{endpoint,retryDelays:[0,1500,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+SUPABASE_CONFIG.anonKey,'x-upsert':'true'},metadata:{bucketName:'aaroha-order-files',objectName:pending.fileName,contentType:'text/plain',cacheControl:'3600'},onError:error=>reject(error),onProgress:(sent,total)=>{const pct=total?Math.min(94,(sent/total)*90+5):5;showOrderUploadProgress('Uploading secure order file…',pct);},onSuccess:()=>resolve(pending.fileName)});
+        const upload=new tus.Upload(pending.blob,{endpoint,retryDelays:[0,1500,3000,5000,10000,20000],chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:'Bearer '+SUPABASE_CONFIG.anonKey},metadata:{bucketName:'aaroha-order-files',objectName:pending.fileName,contentType:'text/plain',cacheControl:'3600'},onError:error=>reject(error),onProgress:(sent,total)=>{const pct=total?Math.min(94,(sent/total)*90+5):5;showOrderUploadProgress('Uploading secure order file…',pct);},onSuccess:()=>resolve(pending.fileName)});
         upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(reject);
       });
     }
@@ -3073,7 +3073,7 @@
       const p=pendingOrderDraft;if(!p)return;
       const retry=document.getElementById('retryOrderUploadBtn');if(retry)retry.classList.add('hidden');
       showOrderUploadProgress('Connecting to secure storage…',4);
-      const filePath=await uploadAarohaOrderFile(p);
+      let filePath=p.fileName;if(!p.fileUploaded){filePath=await uploadAarohaOrderFile(p);p.fileUploaded=true;await saveAarohaDraft();}
       showOrderUploadProgress('Saving your order details…',96);
       await submitOrderToSupabase({...p.orderRecord,file_path:filePath});
       trackAarohaEvent('order_created','confirmed',{order_id:p.orderId,total_copies:p.totalCopies,total_designs:p.totalDesigns});
@@ -3105,18 +3105,8 @@
     }
 
     function buildWhatsAppOrderMessage(o) {
-      return [
-        `AAROHA-26 Photo Booth Order`,
-        `Order ID: #${o.orderId}`,
-        `Name: ${o.studentName}`,
-        `Phone: ${o.studentPhone}`,
-        `Items: ${o.itemsSummary}`,
-        `Total Copies: ${o.totalCopies}`,
-        `Total Amount: Rs. ${o.grandTotal}`,
-        `Files to Attach: ${o.filename}`,
-        `Payment: QR to be sent in this chat (unpaid)`,
-        `Status: Order initiated - .txt file attached below`
-      ].join('\n');
+      const bigger=(o.itemsSummary.match(/4x6/gi)||[]).length;
+      return [`AAROHA-26 payment`,`Order ID: ${o.orderId}`,`Total strips / copies: ${o.totalCopies}`,`Make it bigger: ${bigger}`,`Please send the payment QR.`].join('\n');
     }
 
     const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3129,16 +3119,13 @@
 
     // Step 1 / Step 2 buttons on the confirmation page
     function setPrintFileSaved(done) {
-      printFileSaved = done;
-      const badge = $id('step1Badge'), btn = $id('downloadFileBtn'), wa = $id('openWhatsappBtn');
-      badge.textContent = done ? '\u2713' : '1';
-      badge.style.background = done ? '#34C759' : '#1D1D1F';
-      $id('downloadFileLabel').textContent = done ? 'Download again' : 'Download print file';
-      btn.className = (done ? 'btn-apple-secondary' : 'btn-apple-primary') + ' w-full py-4 text-base font-bold inline-flex items-center justify-center gap-2';
-      $id('downloadDoneMsg').classList.toggle('hidden', !done);
-      wa.setAttribute('aria-disabled', done ? 'false' : 'true');
-      wa.classList.toggle('opacity-45', !done);
-      wa.classList.toggle('wa-pulse', done);
+      printFileSaved=done;
+      const badge=$id('step1Badge'),btn=$id('downloadFileBtn'),wa=$id('openWhatsappBtn');
+      badge.textContent=done?'✓':'1';badge.style.background=done?'#34C759':'#1D1D1F';
+      $id('downloadFileLabel').textContent=done?'Download again':'Download a copy';
+      btn.className=(done?'btn-apple-secondary':'btn-apple-primary')+' w-full py-4 text-base font-bold inline-flex items-center justify-center gap-2';
+      $id('downloadDoneMsg').classList.toggle('hidden',!done);
+      wa.setAttribute('aria-disabled','false');wa.classList.remove('opacity-45');wa.classList.add('wa-pulse');
     }
     function resetConfirmSteps() { setPrintFileSaved(false); }
 
