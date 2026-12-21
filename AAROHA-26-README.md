@@ -90,3 +90,18 @@ All designs in the cart (different themes, styles, copies) are packed into a sin
 - Payment status is private to the Workstation. Production status changes are saved to `aaroha_orders` and appended to `aaroha_order_status_history`, so customers see the timeline on their next tracking check.
 - Customer tracking is a narrow public RPC keyed by Order ID; the private order-management RPC requires the authorised operator JWT.
 - The Cloudflare Worker is deployed separately from GitHub. The latest source commits still need a successful Worker asset deployment before the UI changes appear on `mytrippy.in`.
+
+
+## Style Studio v2 (pinned preview + Memories ticket themes)
+
+- Live Preview is pinned on the left while the right column scrolls. Cause of the old bug: `overflow-x:hidden` on both `html` and `body` made body a scroll box and broke `position:sticky`. Now only `html` clips; body uses `overflow-x:clip`. The pin offset follows the header height (`--hdr-h`, set by `syncHeaderVar()`).
+- Right column order: Theme, Text on print (per theme), Frame Border (AAROHA-26 and Polaroid only), Background (AAROHA-26 only).
+- Memories themes were rebuilt from the reference designs: Theatre Show, Movie Ticket, Red Curtain, Clapperboard, Newspaper, Polaroid White. Older pastel / kraft / gradient themes were removed.
+- Ticket, film and newspaper themes (`layout:` in `MEMORY_THEMES`) draw their own frames, so Frame Border is hidden for them. They always keep 3 photos per strip (1 on the big print). Designs are drawn in a 600-unit-wide space (`MEM_LAYOUTS`), same code for strip and big print.
+- Each theme has its own text boxes (`MEM_FIELDS`). Nothing is compulsory: an empty box prints the sample text shown as its placeholder. Date boxes default to today's date in that theme's style. Optional lines (`opt:true`) have an on/off switch. Text auto-shrinks to fit. Values are stored per theme in `state.fv` (a JSON string) and are part of `STYLE_KEYS`, so per-copy edits work.
+- Fonts added: Playfair Display and Oswald (Google Fonts, same offline fallback as the other web fonts).
+
+## Memories theme list and text zones
+
+- Memories themes: the 5 ticket / film / newspaper themes first, then the original 10 themes exactly as before (Polaroid White, Midnight Film, Blush Pastel, Kraft Paper, Ocean Breeze, Sage Garden, Sunset Retro, Minimal Gold, Lavender Dream, Starry Night). No separate Simple design or colour swatches.
+- On the original themes, Heading, Note and Date each have their own FIXED zone in the footer (50% / 30% / 20%). Adding a note or date never resizes the heading. A text only shrinks (max 2 lines) if it alone is too big for its own zone, so size increases never overlap.

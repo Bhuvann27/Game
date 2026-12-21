@@ -11,7 +11,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Monoton&family=Pacifico&family=Permanent+Marker&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Monoton&family=Oswald:wght@500;600&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 
@@ -35,8 +35,10 @@
       color: var(--apple-ink);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
     }
+    /* overflow-x:hidden on BOTH html and body turns body into a scroll box and kills position:sticky.
+       Only html clips sideways scroll; body uses clip (no scroll box) so the Live Preview can stay pinned. */
+    html { overflow-x: hidden; }
 
     .apple-ambient {
       position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #F5F5F7;
@@ -180,7 +182,7 @@
     .step-enter { animation: appleSlideIn 0.34s var(--spring) forwards; }
     @keyframes appleSlideIn {
       from { opacity: 0; transform: translateY(8px) scale(0.988); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 1; transform: none; }
     }
 
     input[type="range"] {
@@ -246,7 +248,7 @@
     /* ===== Always light: ignore phone / browser dark mode and Android "force dark" ===== */
     :root { color-scheme: light only; }
     html { color-scheme: light only; background-color: #F5F5F7; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-    body { background-color: #F5F5F7; color: #1D1D1F; overflow-x: hidden; }
+    body { background-color: #F5F5F7; color: #1D1D1F; overflow-x: clip; }
     input, select, textarea, button { color-scheme: light only; font-family: inherit; }
     input, textarea, select { background-color: #FFFFFF; color: #1D1D1F; -webkit-text-fill-color: #1D1D1F; caret-color: #0071E3; }
     input::placeholder, textarea::placeholder { color: #8E8E93; -webkit-text-fill-color: #8E8E93; opacity: 1; }
@@ -257,7 +259,13 @@
     .studio-card{background:rgba(255,255,255,.86);border:1px solid rgba(0,0,0,.07);border-radius:18px;padding:10px 11px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
     .studio-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73;margin-bottom:8px}
     .studio-title::before{content:'';width:6px;height:6px;border-radius:50%;background:#0071E3}
-    .style-left{top:9.6rem}
+    .style-left{top:calc(var(--hdr-h,150px) + 10px);align-self:start}
+    #styleLiveCanvas{max-height:calc(100vh - var(--hdr-h,150px) - 175px);min-height:140px}
+    .in-popup #styleLiveCanvas{max-height:38vh}
+    .studio-card .field-lbl{font-size:12px;font-weight:700;color:#1D1D1F}
+    .studio-card .field-in{width:100%;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:9px 11px;font-size:14px;background:#fff}
+    .studio-card .field-in:focus{outline:2px solid #0071E3;outline-offset:1px;border-color:transparent}
+    .theme-sub{display:block;font-size:10px;font-weight:500;color:#6E6E73;margin-top:2px;line-height:1.25}
     .shuffle-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;font-size:11px;font-weight:750;letter-spacing:.015em;background:linear-gradient(135deg,#FFFDF7 0%,#F8EBCB 52%,#EAD39A 100%);color:#76551A;border:1px solid rgba(174,132,48,.42);box-shadow:0 2px 7px rgba(126,91,28,.12),inset 0 1px 0 rgba(255,255,255,.95);white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
     .shuffle-pill svg{width:14px;height:14px;flex-shrink:0;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
     .shuffle-pill:hover{filter:saturate(1.08);box-shadow:0 4px 12px rgba(126,91,28,.2),inset 0 1px 0 rgba(255,255,255,.95);transform:translateY(-1px)}
@@ -542,7 +550,7 @@
         <div id="styleStudioPanel" class="apple-glass rounded-[28px] p-3 sm:p-6 grid grid-cols-12 gap-3 sm:gap-6 items-start">
 
           <!-- LEFT COLUMN: Live Preview card + Frame Border card -->
-          <div class="style-left col-span-5 sticky space-y-2.5">
+          <div class="style-left col-span-4 sm:col-span-5 sticky space-y-2.5">
             <div class="studio-card flex flex-col items-center space-y-2">
               <div class="w-full flex flex-col items-center gap-1 min-[400px]:flex-row min-[400px]:justify-between px-0.5">
                 <span class="text-[11px] font-semibold text-[#6E6E73] whitespace-nowrap">Live Preview</span>
@@ -566,15 +574,10 @@
                 </button>
               </div>
             </div>
-
-            <div class="studio-card">
-              <div class="studio-title">Frame Border</div>
-              <div id="borderStyleGrid" class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-1.5"></div>
-            </div>
           </div>
 
-          <!-- RIGHT COLUMN: separate cards -->
-          <div class="col-span-7 space-y-3 min-w-0">
+          <!-- RIGHT COLUMN: scrolls while the Live Preview stays pinned on the left -->
+          <div class="col-span-8 sm:col-span-7 space-y-3 min-w-0">
             <div class="space-y-0.5 px-0.5">
               <p class="text-[11px] font-semibold uppercase tracking-wider text-[#0071E3]">Style Studio</p>
               <h2 class="text-lg sm:text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">Pick Theme &amp; Colour</h2>
@@ -599,7 +602,20 @@
               </div>
             </div>
 
-            <!-- Card: Text on print (Memories) — one heading + one note, each optional -->
+            <!-- Card: Details for the chosen Memories ticket / film / newspaper theme (each theme has its own boxes) -->
+            <div id="memoryFieldsBox" class="hidden studio-card space-y-3">
+              <div class="studio-title">Text on print</div>
+              <p id="memoryFieldsHint" class="text-[11px] leading-snug text-[#6E6E73]"></p>
+              <div id="memoryFieldsList" class="space-y-3"></div>
+            </div>
+
+            <!-- Card: Frame border (AAROHA-26 and Polaroid only; ticket themes bring their own frames) -->
+            <div id="borderCard" class="studio-card">
+              <div class="studio-title">Frame Border</div>
+              <div id="borderStyleGrid" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <!-- Card: Text on print (Polaroid) — one heading + one note, each optional -->
             <div id="memoryCaptionBox" class="hidden studio-card space-y-3">
               <div class="studio-title">Text on print</div>
               <div class="space-y-1.5">
@@ -608,12 +624,12 @@
                   <button id="toggleHeading" type="button" role="switch" aria-label="Show heading" class="tgl"></button>
                 </div>
                 <input id="captionInput" type="text" maxlength="40" placeholder="e.g. Besties forever" class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm" />
-                <div class="flex items-center justify-between rounded-xl bg-black/[0.035] px-3 py-2" aria-label="Heading font size controls">
+                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-black/[0.035] px-2.5 py-2" aria-label="Heading font size controls">
                   <span class="text-[11px] font-semibold text-[#6E6E73]">Heading size</span>
-                  <div class="flex items-center gap-2">
-                    <button id="headingSizeDown" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Decrease heading size">−</button>
-                    <span id="headingSizeValue" class="w-12 text-center text-xs font-semibold tabular-nums">100%</span>
-                    <button id="headingSizeUp" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Increase heading size">+</button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="headingSizeDown" type="button" class="w-8 h-8 shrink-0 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Decrease heading size">−</button>
+                    <span id="headingSizeValue" class="w-11 text-center text-xs font-semibold tabular-nums">100%</span>
+                    <button id="headingSizeUp" type="button" class="w-8 h-8 shrink-0 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Increase heading size">+</button>
                   </div>
                 </div>
               </div>
@@ -623,12 +639,12 @@
                   <button id="toggleNote" type="button" role="switch" aria-label="Show note" class="tgl"></button>
                 </div>
                 <input id="noteInput" type="text" maxlength="60" placeholder="e.g. Never a dull moment" class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm" />
-                <div class="flex items-center justify-between rounded-xl bg-black/[0.035] px-3 py-2" aria-label="Note font size controls">
+                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-black/[0.035] px-2.5 py-2" aria-label="Note font size controls">
                   <span class="text-[11px] font-semibold text-[#6E6E73]">Note size</span>
-                  <div class="flex items-center gap-2">
-                    <button id="noteSizeDown" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Decrease note size">−</button>
-                    <span id="noteSizeValue" class="w-12 text-center text-xs font-semibold tabular-nums">100%</span>
-                    <button id="noteSizeUp" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Increase note size">+</button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="noteSizeDown" type="button" class="w-8 h-8 shrink-0 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Decrease note size">−</button>
+                    <span id="noteSizeValue" class="w-11 text-center text-xs font-semibold tabular-nums">100%</span>
+                    <button id="noteSizeUp" type="button" class="w-8 h-8 shrink-0 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Increase note size">+</button>
                   </div>
                 </div>
               </div>
@@ -930,7 +946,13 @@
       { id: 'classic-clean', name: 'Classic', isMasquerade: false, isEthnic: false, defaultBorder: 'gold', bgColor: '#FAF6EE', gold: '#A87D24', previewBg: '#FAF6EE', previewAccent: '#C8A24B' }
     ];
 
+    // Memories themes. Ticket / film / newspaper themes (layout:...) draw their own frames and have their own text boxes (MEM_FIELDS).
     const MEMORY_THEMES = [
+      { id:'m-theatre', name:'Theatre Show', sub:'Red ticket with row, show and time', isMemory:true, layout:'theatre', defaultBorder:'none', bgColor:'#6B0F1A', gold:'#6B0F1A', ink:'#6B0F1A', previewBg:'#6B0F1A', previewAccent:'#FBF0E4' },
+      { id:'m-movie', name:'Movie Ticket', sub:'Blue cinema stub with seat number', isMemory:true, layout:'movie', defaultBorder:'none', bgColor:'#2F65A5', gold:'#C2272D', ink:'#C2272D', previewBg:'#2F65A5', previewAccent:'#FBF4E2' },
+      { id:'m-curtain', name:'Red Curtain', sub:'Cream ticket with barcode', isMemory:true, layout:'curtain', defaultBorder:'none', bgColor:'#741014', gold:'#B01E22', ink:'#1A1A1A', previewBg:'#741014', previewAccent:'#EBD9B5' },
+      { id:'m-clap', name:'Clapperboard', sub:'Film strip with title and director', isMemory:true, layout:'clap', defaultBorder:'none', bgColor:'#0A0A0B', gold:'#FF6B4A', ink:'#F2F2F2', previewBg:'#0A0A0B', previewAccent:'#FF6B4A' },
+      { id:'m-news', name:'Newspaper', sub:'Front page with your own headline', isMemory:true, layout:'news', defaultBorder:'none', bgColor:'#EEE4CF', gold:'#1B1B1B', ink:'#1B1B1B', previewBg:'#EEE4CF', previewAccent:'#1B1B1B' },
       { id:'m-polaroid', name:'Polaroid White', isMemory:true, defaultBorder:'none', bgColor:'#FFFFFF', gold:'#BFBFC4', ink:'#2C2C2E', previewBg:'#FFFFFF', previewAccent:'#BFBFC4' },
       { id:'m-film', name:'Midnight Film', isMemory:true, defaultBorder:'film', bgColor:'#0E0E10', gold:'#8E8E93', ink:'#F2F2F7', previewBg:'#0E0E10', previewAccent:'#8E8E93' },
       { id:'m-blush', name:'Blush Pastel', isMemory:true, defaultBorder:'none', bgColor:'#FBE4E8', grad:['#FDE8EC','#F3DDF3'], pattern:'dots', pc:'rgba(217,139,165,0.2)', gold:'#D98BA5', ink:'#7A3B4F', previewBg:'#FBE4E8', previewAccent:'#D98BA5' },
@@ -959,6 +981,7 @@
     async function ensureFonts() {
       try {
         const jobs = FONT_OPTIONS.filter(f => f.web).map(f => document.fonts.load(`40px "${f.web}"`, 'AaBb 0123'));
+        ['700 40px "Playfair Display"','900 40px "Playfair Display"','italic 700 40px "Playfair Display"','500 40px "Oswald"','600 40px "Oswald"'].forEach(d => jobs.push(document.fonts.load(d, 'AaBb 0123')));
         await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 3000))]);
       } catch (e) {}
     }
@@ -999,7 +1022,7 @@
       borderStyle: 'filigree',
       bgColor: '#0A1633',
       maskShuffleIdx: 0,
-      mode: 'aaroha', caption: '', note: '', hasHeading: true, hasNote: false, showDate: false, captionFont: 'script', headingSize: 1, noteSize: 1,
+      mode: 'aaroha', fv: '{}', caption: '', note: '', hasHeading: true, hasNote: false, showDate: false, captionFont: 'script', headingSize: 1, noteSize: 1,
       borderTouched: false, bgTouched: false, editing: null,
       cart: [],
       lastOrder: null,
@@ -1343,6 +1366,7 @@
     }
 
     function getPrintSlotGeometry(format, frameStyle) {
+      { const th = getTheme(); if (th.isMemory && th.layout) return memLayoutGeom(format); }
       const is4x6 = format === '4x6';
       const spec = FORMAT_SPECS[is4x6 ? '4x6' : '2x6'];
       const W = spec.W;
@@ -1629,43 +1653,29 @@
       if (!head && !note && !date) return;
       const fo = fontOpt(state.captionFont);
       const ink = t.ink || (darkBg ? '#F2F2F7' : '#2C2C2E');
-      const maxW = f.w - (is4 ? 120 : 28), dSize = is4 ? 28 : 17;
-      const dateReserve = date ? dSize * 2.4 : 0;
-      const availH = f.h - dateReserve - 16;
+      const maxW = f.w - (is4 ? 120 : 28);
+      // The footer is split into three FIXED zones. Each text lives only in its own zone, so adding a note
+      // or a date never changes the heading (or each other). A text only shrinks if it alone is too big for its own zone.
+      const pad = is4 ? 14 : 8, usable = f.h - pad * 2;
+      const zH = usable * 0.50, zN = usable * 0.30, zD = usable * 0.20;
+      const yH = f.y + pad, yN = yH + zH, yD = yN + zN;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink;
-      // Natural sizes: heading stays big whether or not a note exists. Both shrink together ONLY if they would overlap.
-      const hMax = Math.round((is4 ? 84 : 46) * fo.s * (state.headingSize || 1));
-      const nMax = Math.round((head ? (is4 ? 40 : 22) : (is4 ? 64 : 34)) * fo.s * (state.noteSize || 1));
-      const wid = (lines, size) => { ctx.font = `${fo.w} ${size}px ${fo.stack}`; return lines.every(l => ctx.measureText(l).width <= maxW); };
-      let lay = null;
-      for (let k = 1; k >= 0.15; k -= 0.04) {
-        const hs = Math.max(10, Math.round(hMax * k)), ns = Math.max(10, Math.round(nMax * k));
-        let hl = [], nl = [];
-        if (head) { ctx.font = `${fo.w} ${hs}px ${fo.stack}`; hl = wrapCaption(ctx, head, maxW); }
-        if (note) { ctx.font = `${fo.w} ${ns}px ${fo.stack}`; nl = wrapCaption(ctx, note, maxW); }
-        const hH = hl.length * hs * 1.18, nH = nl.length * ns * 1.18, gap = (head && note) ? ns * 0.45 : 0;
-        lay = { hs, ns, hl, nl, hH, nH, gap, total: hH + nH + gap };
-        if (lay.total <= availH && wid(hl, hs) && wid(nl, ns)) break;
-      }
-      if (lay) {
-        let y = f.y + 8 + Math.max(0, (availH - lay.total) / 2);
-        if (head) {
-          ctx.font = `${fo.w} ${lay.hs}px ${fo.stack}`;
-          lay.hl.forEach((l, i) => ctx.fillText(l, f.x + f.w / 2, y + lay.hs * 1.18 * (i + 0.5), maxW));
-          y += lay.hH + lay.gap;
+      const place = (txt, weight, stack, startSize, zoneTop, zoneH, maxLines) => {
+        for (let sz = startSize; sz >= 10; sz -= 1) {
+          ctx.font = `${weight} ${sz}px ${stack}`;
+          const lines = wrapCaption(ctx, txt, maxW);
+          if (lines.length > maxLines) continue;
+          if (lines.length * sz * 1.18 > zoneH) continue;
+          if (!lines.every(l => ctx.measureText(l).width <= maxW)) continue;
+          const top = zoneTop + (zoneH - lines.length * sz * 1.18) / 2;
+          lines.forEach((l, i) => ctx.fillText(l, f.x + f.w / 2, top + sz * 1.18 * (i + 0.5)));
+          return;
         }
-        if (note) {
-          ctx.font = `${fo.w} ${lay.ns}px ${fo.stack}`;
-          ctx.globalAlpha = head ? 0.85 : 1;
-          lay.nl.forEach((l, i) => ctx.fillText(l, f.x + f.w / 2, y + lay.ns * 1.18 * (i + 0.5), maxW));
-          ctx.globalAlpha = 1;
-        }
-      }
-      if (date) {
-        ctx.font = `600 ${dSize}px ${fontOpt('clean').stack}`; ctx.globalAlpha = 0.75;
-        ctx.fillText(date, f.x + f.w / 2, (head || note) ? f.y + f.h - dSize - 8 : f.y + f.h / 2, maxW);
-        ctx.globalAlpha = 1;
-      }
+        ctx.font = `${weight} 10px ${stack}`; ctx.fillText(txt, f.x + f.w / 2, zoneTop + zoneH / 2, maxW);
+      };
+      if (head) place(head, fo.w, fo.stack, Math.round((is4 ? 84 : 46) * fo.s * (state.headingSize || 1)), yH, zH, 2);
+      if (note) { ctx.globalAlpha = 0.88; place(note, fo.w, fo.stack, Math.round((is4 ? 40 : 22) * fo.s * (state.noteSize || 1)), yN, zN, 2); ctx.globalAlpha = 1; }
+      if (date) { ctx.globalAlpha = 0.75; place(date, 600, fontOpt('clean').stack, is4 ? 28 : 17, yD, zD, 1); ctx.globalAlpha = 1; }
     }
     function applyModeUI() {
       const mem = state.mode === 'memory';
@@ -1673,7 +1683,7 @@
       document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('on', (b.dataset.mode === 'memory') === mem));
       document.getElementById('welcomeTitle').textContent = mem ? 'Memory Prints' : 'AAROHA-26';
       document.getElementById('brandPillText').textContent = mem ? 'Photo Booth' : 'AAROHA-26';
-      document.getElementById('memoryCaptionBox').classList.toggle('hidden', !mem);
+      document.getElementById('memoryCaptionBox').classList.toggle('hidden', !(mem && !getTheme().layout));
     }
     // Switching AAROHA-26 <-> Memories keeps photos, border and background choices; only the theme family changes.
     function alignThemeToMode() {
@@ -1694,8 +1704,313 @@
       if (state.route === 'style') renderStyleControls();
       updateAllCanvases();
     }
+    // =========================================================================
+    // MEMORIES LAYOUT THEMES (ticket / film / newspaper). Drawn in a 600-unit-wide design space,
+    // so the same code serves the 3-photo strip and the single big print.
+    // Every text box has a sample default, so a blank box never prints empty.
+    // =========================================================================
+    const FF = {
+      serif: '"Playfair Display",Georgia,"Times New Roman",serif',
+      cond: '"Oswald","Arial Narrow","Helvetica Neue",Arial,sans-serif',
+      mono: '"Courier New",Courier,monospace'
+    };
+    function memToday() {
+      const d = new Date(), pad = n => String(n).padStart(2, '0');
+      const DN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      return { dd: pad(d.getDate()), d: d.getDate(), mm: pad(d.getMonth() + 1), yyyy: String(d.getFullYear()), yy: String(d.getFullYear()).slice(2), dn: DN[d.getDay()], mn: MN[d.getMonth()] };
+    }
+    // def = sample text; defFn = today's date in that theme's style; opt = can be switched off
+    const MEM_FIELDS = {
+      'm-theatre': [
+        { k: 'title', label: 'Show title', def: 'Theatre Show', max: 20 },
+        { k: 'row', label: 'Row', def: 'B2', max: 4 },
+        { k: 'show', label: 'Show no.', def: '02', max: 4 },
+        { k: 'date', label: 'Date', defFn: p => `${p.dn}, ${p.d} ${p.mn.slice(0, 3)}`, max: 22 },
+        { k: 'time', label: 'Time', def: '20.00', max: 8 },
+        { k: 'tagline', label: 'Line above the name', def: 'Save the best moment', max: 28, opt: true },
+        { k: 'brand', label: 'Name at the bottom', def: 'Memory Lane', max: 18 }
+      ],
+      'm-movie': [
+        { k: 'title', label: 'Ticket title', def: 'Movie Tickets', max: 20 },
+        { k: 'date', label: 'Date', defFn: p => `${p.dn}, ${p.mn.slice(0, 3)} ${p.d}`, max: 22 },
+        { k: 'time', label: 'Time', def: '19.00', max: 8 },
+        { k: 'row', label: 'Row', def: '01', max: 4 },
+        { k: 'seat', label: 'Seat', def: '26', max: 4 },
+        { k: 'brand', label: 'Names at the bottom', def: 'Besties & Co.', max: 20 }
+      ],
+      'm-curtain': [
+        { k: 'heading', label: 'Heading', def: 'Celebrate the moment', max: 28 },
+        { k: 'code', label: 'Date under the barcode', defFn: p => `${p.dd} ${p.mm} ${p.yyyy}`, max: 16 }
+      ],
+      'm-clap': [
+        { k: 'title', label: 'Title', def: 'Memories', max: 16 },
+        { k: 'director', label: 'Director', def: 'Besties', max: 16 },
+        { k: 'date', label: 'Date', defFn: p => `${p.dd}.${p.mm}.${p.yy}`, max: 10 },
+        { k: 'scene', label: 'Scene', def: '01', max: 5 },
+        { k: 'take', label: 'Take', def: '1', max: 4 }
+      ],
+      'm-news': [
+        { k: 'masthead', label: 'Newspaper name', def: 'The Memory Times', max: 22 },
+        { k: 'edition', label: 'Tag at the top', def: 'Special Edition', max: 22, opt: true },
+        { k: 'headline', label: 'Headline', def: 'Besties Make Headlines', max: 40 },
+        { k: 'date', label: 'Date line', defFn: p => `${p.dn}, ${p.d} ${p.mn} ${p.yyyy}`, max: 34, opt: true },
+        { k: 'credit', label: 'Line at the bottom', def: 'Photos by our squad', max: 30, opt: true }
+      ]
+    };
+    let _fvS = null, _fvO = {};
+    function fvObj() { if (_fvS !== state.fv) { _fvS = state.fv; try { _fvO = JSON.parse(state.fv || '{}') || {}; } catch (e) { _fvO = {}; } } return _fvO; }
+    function memFields(id) {
+      const o = fvObj()[id] || {}, p = memToday(), F = {};
+      (MEM_FIELDS[id] || []).forEach(f => {
+        if (f.opt && o['!' + f.k]) { F[f.k] = ''; return; }
+        const v = String(o[f.k] || '').trim();
+        F[f.k] = v || (f.defFn ? f.defFn(p) : f.def);
+      });
+      return F;
+    }
+    function setMemField(id, k, v) {
+      const all = JSON.parse(state.fv || '{}') || {}; all[id] = all[id] || {};
+      if (v === null || v === '') delete all[id][k]; else all[id][k] = v;
+      state.fv = JSON.stringify(all);
+    }
+
+    // ---- small drawing helpers (all auto-shrink so long text can never spill out) ----
+    function mTx(ctx, txt, x, y, size, weight, fam, color, align, maxW, ital) {
+      let s = size; const f = () => `${ital ? 'italic ' : ''}${weight} ${s}px ${fam}`;
+      ctx.font = f();
+      if (maxW) while (s > 9 && ctx.measureText(txt).width > maxW) { s -= 1; ctx.font = f(); }
+      ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x, y, maxW || 9999); return s;
+    }
+    function mSp(ctx, txt, cx, y, size, weight, fam, color, ls, maxW) {
+      const ch = [...txt]; let s = size; const f = () => `${weight} ${s}px ${fam}`; ctx.font = f();
+      const wd = () => ch.reduce((a, c) => a + ctx.measureText(c).width + ls, 0) - ls;
+      if (maxW) while (s > 9 && wd() > maxW) { s -= 1; ctx.font = f(); }
+      const w = wd(); let x = cx - w / 2;
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ch.forEach(c => { ctx.fillText(c, x, y); x += ctx.measureText(c).width + ls; });
+      return w;
+    }
+    function mLines(ctx, txt, weight, fam, maxSize, minSize, maxW, maxLines) {
+      for (let s = maxSize; s >= minSize; s -= 2) {
+        ctx.font = `${weight} ${s}px ${fam}`;
+        const ln = wrapCaption(ctx, txt, maxW);
+        if (ln.length <= maxLines && ln.every(l => ctx.measureText(l).width <= maxW)) return { s, lines: ln };
+      }
+      ctx.font = `${weight} ${minSize}px ${fam}`;
+      return { s: minSize, lines: wrapCaption(ctx, txt, maxW).slice(0, maxLines) };
+    }
+    function mStar(ctx, cx, cy, r, color) {
+      ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    // "TEXT * TEXT" ticker with drawn stars (no dependence on a star glyph in the font)
+    function mTicker(ctx, txt, cx, y, size, weight, fam, color, starColor, maxW) {
+      let s = size; const f = () => `${weight} ${s}px ${fam}`; ctx.font = f();
+      const tot = () => ctx.measureText(txt).width * 2 + s * 3.4;
+      while (s > 7 && tot() > maxW) { s -= 0.5; ctx.font = f(); }
+      const tw = ctx.measureText(txt).width, total = tot(); let x = cx - total / 2;
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x, y); x += tw + s * 1.7;
+      mStar(ctx, x, y, s * 0.5, starColor); x += s * 1.7;
+      ctx.fillText(txt, x, y);
+    }
+    function mCircle(ctx, x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    function mLine(ctx, x1, y1, x2, y2, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    function mStack(Hu, is4, top, bottom, mx, gap) {
+      const w = 600 - 2 * mx;
+      if (is4) return [{ x: mx, y: top, w, h: Hu - top - bottom }];
+      const h = (Hu - top - bottom - gap * 2) / 3;
+      return [0, 1, 2].map(i => ({ x: mx, y: top + i * (h + gap), w, h }));
+    }
+    function mHash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+    const MEM_LAYOUTS = {
+      // ---------- Red theatre ticket ----------
+      theatre: {
+        geom(Hu, is4) { const S = is4 ? 0.78 : 1; return { S, rad: 2, frames: mStack(Hu, is4, Math.round(292 * S), Math.round(198 * S), 52, 16) }; },
+        back(ctx, Hu, is4, F, g) {
+          const S = g.S, paper = '#FBF0E4', ink = '#6B0F1A', bg = '#6B0F1A';
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, 600, Hu);
+          ctx.fillStyle = paper; roundedRect(ctx, 18, 18, 564, Hu - 36, 16); ctx.fill();
+          for (let y = 18 + 46; y < Hu - 50; y += 46) { mCircle(ctx, 18, y, 11, bg); mCircle(ctx, 582, y, 11, bg); }
+          [[18, 18], [582, 18], [18, Hu - 18], [582, Hu - 18]].forEach(c => mCircle(ctx, c[0], c[1], 30, bg));
+          ctx.strokeStyle = ink; ctx.lineWidth = 2.5; roundedRect(ctx, 38, 38, 524, Hu - 76, 10); ctx.stroke();
+          [274, 300, 326].forEach((x, i) => mStar(ctx, x, 56 * S, i === 1 ? 8 * S : 6 * S, ink));
+          mTx(ctx, F.title, 300, 114 * S, 70 * S, 700, FF.serif, ink, 'center', 440, true);
+          const ty = 160 * S, th = 94 * S;
+          mLine(ctx, 38, ty, 562, ty, ink, 2.5); mLine(ctx, 38, ty + th, 562, ty + th, ink, 2.5);
+          mLine(ctx, 160, ty, 160, ty + th, ink, 2); mLine(ctx, 280, ty, 280, ty + th, ink, 2);
+          [['Row', F.row, 99], ['Show', F.show, 220]].forEach(c => {
+            mTx(ctx, c[0], c[2], ty + 20 * S, 19 * S, 700, FF.serif, ink, 'center', 100, true);
+            mTx(ctx, c[1], c[2], ty + 62 * S, 42 * S, 700, FF.serif, ink, 'center', 108);
+          });
+          mTx(ctx, F.date, 421, ty + 26 * S, 25 * S, 700, FF.serif, ink, 'center', 262);
+          mLine(ctx, 296, ty + th / 2, 546, ty + th / 2, ink, 1.5);
+          mTx(ctx, F.time, 421, ty + 71 * S, 32 * S, 700, FF.serif, ink, 'center', 262);
+          const fy = Hu - Math.round(198 * S);
+          if (F.tagline) {
+            mLine(ctx, 38, fy + 16 * S, 562, fy + 16 * S, ink, 2); mLine(ctx, 38, fy + 56 * S, 562, fy + 56 * S, ink, 2);
+            mTicker(ctx, F.tagline.toUpperCase(), 300, fy + 36 * S, 15 * S, 700, FF.serif, ink, ink, 500);
+          }
+          const by = Hu - 38 - (F.tagline ? 62 * S : 70 * S);
+          const parts = F.brand.split(' '), w1 = parts.length > 1 ? parts.shift() + ' ' : '', w2 = parts.join(' ') + '.';
+          let sz = 58 * S; const fit = () => { ctx.font = `italic 400 ${sz}px ${FF.serif}`; const a = ctx.measureText(w1).width; ctx.font = `700 ${sz}px ${FF.serif}`; return a + ctx.measureText(w2).width; };
+          while (sz > 14 && fit() > 470) sz -= 1;
+          const tw = fit(); let x = 300 - tw / 2;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink;
+          ctx.font = `italic 400 ${sz}px ${FF.serif}`; ctx.fillText(w1, x, by); x += ctx.measureText(w1).width;
+          ctx.font = `700 ${sz}px ${FF.serif}`; ctx.fillText(w2, x, by);
+        },
+        frame(ctx, r) { ctx.strokeStyle = '#6B0F1A'; ctx.lineWidth = 2.5; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+      },
+      // ---------- Blue movie ticket ----------
+      movie: {
+        geom(Hu, is4) { const S = is4 ? 0.8 : 1; return { S, rad: 0, frames: mStack(Hu, is4, Math.round(286 * S), Math.round(196 * S), 62, 16) }; },
+        back(ctx, Hu, is4, F, g) {
+          const S = g.S, red = '#C2272D', blue = '#2F65A5', paper = '#FBF4E2';
+          ctx.fillStyle = blue; ctx.fillRect(0, 0, 600, Hu);
+          ctx.fillStyle = paper; roundedRect(ctx, 24, 24, 552, Hu - 48, 14); ctx.fill();
+          for (let x = 24 + 13; x < 576; x += 26) { mCircle(ctx, x, 24, 8, blue); mCircle(ctx, x, Hu - 24, 8, blue); }
+          for (let y = 24 + 13; y < Hu - 24; y += 26) { mCircle(ctx, 24, y, 8, blue); mCircle(ctx, 576, y, 8, blue); }
+          ctx.strokeStyle = red; ctx.lineWidth = 2.5; roundedRect(ctx, 42, 42, 516, Hu - 84, 8); ctx.stroke();
+          const words = F.title.toUpperCase().split(' '), first = words.shift(), rest = words.join(' ');
+          mTx(ctx, first, 300, (rest ? 92 : 104) * S, 66 * S, 900, FF.serif, red, 'center', 460);
+          if (rest) mSp(ctx, rest, 300, 138 * S, 22 * S, 600, FF.cond, red, 10, 440);
+          const ty = 164 * S, th = 100 * S;
+          mLine(ctx, 42, ty, 558, ty, red, 2.5); mLine(ctx, 42, ty + th, 558, ty + th, red, 2.5);
+          mLine(ctx, 330, ty, 330, ty + th, red, 2); mLine(ctx, 444, ty, 444, ty + th, red, 2);
+          mLine(ctx, 42, ty + th / 2, 330, ty + th / 2, red, 2);
+          mTx(ctx, F.date, 186, ty + 25 * S, 25 * S, 700, FF.serif, red, 'center', 270);
+          mTx(ctx, F.time, 186, ty + 76 * S, 36 * S, 900, FF.serif, red, 'center', 270);
+          [['ROW', F.row, 387], ['SEAT', F.seat, 501]].forEach(c => {
+            mSp(ctx, c[0], c[2], ty + 22 * S, 18 * S, 600, FF.cond, red, 3, 100);
+            mTx(ctx, c[1], c[2], ty + 68 * S, 46 * S, 900, FF.serif, red, 'center', 100);
+          });
+          const fy = Hu - Math.round(196 * S);
+          mTicker(ctx, 'THANK YOU', 300, fy + 24 * S, 15 * S, 600, FF.cond, blue, red, 490);
+          const bx = 42, bw = 516, bh = 84 * S, byy = Hu - 42 - bh - 14 * S;
+          ctx.strokeStyle = red; ctx.lineWidth = 2.5; ctx.strokeRect(bx, byy, bw, bh); ctx.lineWidth = 1; ctx.strokeRect(bx + 6, byy + 6, bw - 12, bh - 12);
+          mStar(ctx, bx + 32, byy + bh / 2, 8, blue); mStar(ctx, bx + bw - 32, byy + bh / 2, 8, blue);
+          mTx(ctx, F.brand.toUpperCase(), 300, byy + bh / 2 + 2, 46 * S, 600, FF.cond, red, 'center', 400);
+        },
+        frame(ctx, r) { ctx.strokeStyle = '#C2272D'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+      },
+      // ---------- Cream ticket with barcode ----------
+      curtain: {
+        geom(Hu, is4) { const S = is4 ? 0.8 : 1; return { S, rad: 16, frames: mStack(Hu, is4, Math.round(176 * S), Math.round(226 * S), 56, 16) }; },
+        back(ctx, Hu, is4, F, g) {
+          const S = g.S, bg = '#741014', paper = '#EBD9B5', red = '#B01E22', dark = '#1A1A1A';
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, 600, Hu);
+          ctx.fillStyle = paper; roundedRect(ctx, 26, 26, 548, Hu - 52, 10); ctx.fill();
+          for (let x = 26 + 18; x < 574; x += 36) { mCircle(ctx, x, 26, 9, bg); mCircle(ctx, x, Hu - 26, 9, bg); }
+          mSp(ctx, F.heading.toUpperCase(), 300, 70 * S, 24 * S, 600, FF.serif, '#5B3A29', 4, 480);
+          [268, 300, 332].forEach(x => mStar(ctx, x, 114 * S, 11 * S, red));
+          const wy = Hu - Math.round(226 * S) + 22 * S;
+          ctx.strokeStyle = red; ctx.lineWidth = 3; ctx.beginPath();
+          for (let x = 44; x <= 556; x += 2) { const y = wy + Math.sin((x - 44) / 24 * Math.PI) * 5 * S; x === 44 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+          ctx.stroke();
+          let seed = mHash(F.code); const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+          const bt = wy + 34 * S, bh = 78 * S; let x = 112; ctx.fillStyle = dark;
+          while (x < 488) { const bw = 2 + Math.floor(rnd() * 4) * 1.5, gp = 2 + Math.floor(rnd() * 3) * 1.5; ctx.fillRect(x, bt, bw, bh); x += bw + gp; }
+          mSp(ctx, F.code, 300, bt + bh + 20 * S, 17 * S, 400, FF.mono, dark, 4, 380);
+        },
+        frame(ctx, r) { ctx.strokeStyle = '#5E0C10'; ctx.lineWidth = 2.5; roundedRect(ctx, r.x, r.y, r.w, r.h, 16); ctx.stroke(); }
+      },
+      // ---------- Clapperboard film strip ----------
+      clap: {
+        geom(Hu, is4) { const S = is4 ? 0.78 : 1; return { S, rad: 2, frames: mStack(Hu, is4, Math.round(316 * S), 40, 60, 18) }; },
+        back(ctx, Hu, is4, F, g) {
+          const S = g.S, white = '#EDEDED', hot = '#FF6B4A';
+          ctx.fillStyle = '#0A0A0B'; ctx.fillRect(0, 0, 600, Hu);
+          ctx.strokeStyle = white; ctx.lineWidth = 2; roundedRect(ctx, 26, 22 * S, 548, 52 * S, 6); ctx.stroke();
+          ctx.fillStyle = white; const y0 = 30 * S, y1 = 66 * S, ym = (y0 + y1) / 2;
+          for (let x = 48; x < 500; x += 82) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + 38, y0); ctx.lineTo(x + 60, ym); ctx.lineTo(x + 38, y1); ctx.lineTo(x, y1); ctx.lineTo(x + 22, ym); ctx.closePath(); ctx.fill(); }
+          ctx.fillStyle = '#111113'; roundedRect(ctx, 26, 88 * S, 548, 212 * S, 6); ctx.fill();
+          ctx.strokeStyle = '#34343A'; ctx.lineWidth = 2; ctx.stroke();
+          [['TITLE', F.title, 124], ['DIRECTOR', F.director, 180]].forEach(r => {
+            const y = r[2] * S; mTx(ctx, r[0], 48, y, 24 * S, 500, FF.cond, white, 'left');
+            ctx.font = `500 ${24 * S}px ${FF.cond}`; const lw = ctx.measureText(r[0]).width;
+            mTx(ctx, r[1].toUpperCase(), 48 + lw + 18, y, 28 * S, 600, FF.cond, hot, 'left', 574 - 48 - lw - 18 - 22);
+            mLine(ctx, 48, y + 20 * S, 552, y + 20 * S, white, 2);
+          });
+          mLine(ctx, 216, 218 * S, 216, 286 * S, white, 2); mLine(ctx, 398, 218 * S, 398, 286 * S, white, 2);
+          [['DATE', F.date, 48, 150], ['SCENE', F.scene, 234, 140], ['TAKE', F.take, 416, 130]].forEach(c => {
+            mTx(ctx, c[0], c[2], 232 * S, 20 * S, 500, FF.cond, white, 'left');
+            mTx(ctx, c[1].toUpperCase(), c[2], 266 * S, 28 * S, 600, FF.cond, white, 'left', c[3]);
+          });
+          const top = g.frames[0].y; ctx.fillStyle = '#F2F2F2';
+          for (let y = top + 4; y < Hu - 30; y += 58) { roundedRect(ctx, 18, y, 24, 32, 5); ctx.fill(); roundedRect(ctx, 558, y, 24, 32, 5); ctx.fill(); }
+        }
+      },
+      // ---------- Newspaper front page ----------
+      news: {
+        geom(Hu, is4) { const S = is4 ? 0.76 : 1; return { S, rad: 0, frames: mStack(Hu, is4, Math.round(366 * S), Math.round(176 * S), 54, 16) }; },
+        back(ctx, Hu, is4, F, g) {
+          const S = g.S, ink = '#1B1B1B';
+          ctx.fillStyle = '#EEE4CF'; ctx.fillRect(0, 0, 600, Hu);
+          let seed = 7; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+          ctx.fillStyle = 'rgba(110,85,45,0.10)';
+          for (let i = 0; i < Math.round(Hu / 3); i++) ctx.fillRect(rnd() * 600, rnd() * Hu, 1.3, 1.3);
+          if (F.edition) {
+            const w = mSp(ctx, F.edition.toUpperCase(), 300, 36 * S, 16 * S, 600, FF.cond, ink, 4, 360);
+            mStar(ctx, 300 - w / 2 - 20, 36 * S, 6, ink); mStar(ctx, 300 + w / 2 + 20, 36 * S, 6, ink);
+          }
+          mLine(ctx, 40, 56 * S, 560, 56 * S, ink, 1.5);
+          mTx(ctx, F.masthead, 300, 104 * S, 78 * S, 900, FF.serif, ink, 'center', 520);
+          mLine(ctx, 40, 152 * S, 560, 152 * S, ink, 4); mLine(ctx, 40, 160 * S, 560, 160 * S, ink, 1.5);
+          if (F.date) mSp(ctx, F.date.toUpperCase(), 300, 180 * S, 16 * S, 500, FF.cond, ink, 3, 500);
+          mLine(ctx, 40, 198 * S, 560, 198 * S, ink, 1.5);
+          const top = g.frames[0].y, areaT = 204 * S, areaB = top - 14 * S;
+          const L = mLines(ctx, F.headline.toUpperCase(), 600, FF.cond, 66 * S, 28, 510, 2);
+          const lh = L.s * 1.08, startY = (areaT + areaB) / 2 - (L.lines.length - 1) * lh / 2;
+          ctx.font = `600 ${L.s}px ${FF.cond}`; ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          L.lines.forEach((l, i) => ctx.fillText(l, 300, startY + i * lh, 510));
+          mLine(ctx, 40, top - 8 * S, 560, top - 8 * S, ink, 1.5);
+          if (F.credit) {
+            const fy = Hu - Math.round(176 * S);
+            mLine(ctx, 40, fy + 20 * S, 560, fy + 20 * S, ink, 4); mLine(ctx, 40, fy + 28 * S, 560, fy + 28 * S, ink, 1.5);
+            mSp(ctx, F.credit.toUpperCase(), 300, fy + 64 * S, 18 * S, 500, FF.cond, ink, 3.5, 500);
+          }
+        },
+        frame(ctx, r) { ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+      }
+    };
+    function memLayoutGeom(format) {
+      const th = getTheme(), is4 = format === '4x6', spec = FORMAT_SPECS[is4 ? '4x6' : '2x6'];
+      const s = spec.W / 600, Hu = spec.H / s, g = MEM_LAYOUTS[th.layout].geom(Hu, is4);
+      const fr = g.frames.map(r => ({ x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }));
+      return { is4x6: is4, W: spec.W, H: spec.H, pad: 0, frames: fr, footer: { x: 0, y: 0, w: 0, h: 0 }, innerW: fr[0].w, innerH: fr[0].h };
+    }
+    function renderMemLayout(canvas, withWatermark) {
+      const th = getTheme(), is4 = state.format === '4x6', spec = FORMAT_SPECS[is4 ? '4x6' : '2x6'];
+      const W = spec.W, H = spec.H, s = W / 600, Hu = H / s;
+      if (Math.abs((canvas.width / canvas.height) / (W / H) - 1) > 0.02) { const d = canvasDimsForWidth(state.format, is4 ? 600 : 240); canvas.width = d[0]; canvas.height = d[1]; }
+      const ctx = canvas.getContext('2d'), L = MEM_LAYOUTS[th.layout], F = memFields(th.id), g = L.geom(Hu, is4);
+      ctx.save(); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(canvas.width / 600, canvas.height / Hu);
+      ctx.beginPath(); ctx.rect(0, 0, 600, Hu); ctx.clip();
+      L.back(ctx, Hu, is4, F, g);
+      g.frames.forEach((r, i) => {
+        const photo = state.photos[i];
+        drawPhotoInBox(ctx, photo, r.x, r.y, r.w, r.h, g.rad || 0);
+        if (!photo) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.font = `600 ${is4 ? 30 : 22}px -apple-system, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(is4 ? 'YOUR PHOTO' : `PHOTO ${i + 1}`, r.x + r.w / 2, r.y + r.h / 2); ctx.restore(); }
+        if (L.frame) L.frame(ctx, r, i, is4);
+      });
+      if (withWatermark) {
+        ctx.save(); ctx.translate(300, Hu / 2); ctx.rotate(-Math.PI / 6);
+        ctx.fillStyle = 'rgba(128,128,128,0.4)'; ctx.font = '700 36px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('LOCKED · PRINT DESK ONLY', 0, -200); ctx.fillText('AAROHA-26 PREVIEW', 0, 0); ctx.fillText('LOCKED · PRINT DESK ONLY', 0, 200);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     function renderDesignToCanvas(targetCanvas, withWatermark = false) {
       const theme = getTheme();
+      if (theme.isMemory && theme.layout) { renderMemLayout(targetCanvas, withWatermark); return; }
       const bStyle = state.borderStyle || theme.defaultBorder || 'gold';
       const geom = getPrintSlotGeometry(state.format, bStyle);
       const { is4x6, W, H, pad, frames, footer } = geom;
@@ -2091,9 +2406,17 @@
       if (!state.bgTouched) state.bgColor = t.bgColor;
       renderStyleControls();
       updateAllCanvases();
+      if (t.layout) ensureFonts().then(updateAllCanvases);
     }
 
+    function syncHeaderVar() {
+      const h = document.querySelector('header.apple-nav');
+      if (h) document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+    }
+    window.addEventListener('resize', syncHeaderVar);
+    window.addEventListener('load', () => { syncHeaderVar(); const h = document.querySelector('header.apple-nav'); if (h && window.ResizeObserver) new ResizeObserver(syncHeaderVar).observe(h); });
     function renderStyleControls() {
+      syncHeaderVar();
       applyModeUI();
       const memMode = state.mode === 'memory';
 
@@ -2162,7 +2485,7 @@
           <span class="w-6 h-6 rounded-full border shrink-0 flex items-center justify-center" style="background:${t.previewBg}; border-color:${t.previewAccent}">
             <span class="w-2 h-2 rounded-full" style="background:${t.previewAccent}"></span>
           </span>
-          <span class="min-w-0 text-xs font-semibold text-[#1D1D1F] leading-tight whitespace-normal break-words">${t.name}</span>
+          <span class="min-w-0"><span class="block text-xs font-semibold text-[#1D1D1F] leading-tight whitespace-normal break-words">${t.name}</span>${t.sub && memMode ? `<span class="theme-sub">${t.sub}</span>` : ''}</span>
         `;
         btn.addEventListener('click', () => pickTheme(t));
         rGrid.appendChild(btn);
@@ -2184,6 +2507,40 @@
         });
         bdGrid.appendChild(btn);
       });
+
+      // Details card: every ticket / film / newspaper theme has its own text boxes
+      const curTheme = getTheme();
+      const bc = document.getElementById('borderCard');
+      if (bc) bc.classList.toggle('hidden', !!(curTheme.isMemory && curTheme.layout));
+      const fbox = document.getElementById('memoryFieldsBox');
+      const defs = (memMode && curTheme.layout) ? (MEM_FIELDS[curTheme.id] || []) : [];
+      fbox.classList.toggle('hidden', !defs.length);
+      if (defs.length) {
+        document.getElementById('memoryFieldsHint').textContent = 'Nothing is compulsory. Leave a box empty and the sample text shown in it is printed.';
+        const list = document.getElementById('memoryFieldsList'); list.innerHTML = '';
+        const saved = fvObj()[curTheme.id] || {}, sample = memToday();
+        defs.forEach(f => {
+          const off = !!(f.opt && saved['!' + f.k]);
+          const wrap = document.createElement('div'); wrap.className = 'space-y-1.5';
+          const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-2';
+          const lb = document.createElement('label'); lb.className = 'field-lbl'; lb.textContent = f.label; lb.htmlFor = 'mf_' + f.k; row.appendChild(lb);
+          if (f.opt) {
+            const tg = document.createElement('button'); tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-label', 'Show ' + f.label); tg.setAttribute('aria-checked', String(!off));
+            tg.className = 'tgl' + (off ? '' : ' on');
+            tg.addEventListener('click', () => { setMemField(curTheme.id, '!' + f.k, off ? null : 1); renderStyleControls(); updateAllCanvases(); });
+            row.appendChild(tg);
+          }
+          wrap.appendChild(row);
+          if (!off) {
+            const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'mf_' + f.k; inp.className = 'field-in'; inp.maxLength = f.max;
+            inp.autocomplete = 'off'; inp.value = saved[f.k] || ''; inp.placeholder = f.defFn ? f.defFn(sample) : f.def;
+            inp.addEventListener('input', e => { setMemField(curTheme.id, f.k, e.target.value); updateAllCanvases(); });
+            wrap.appendChild(inp);
+          }
+          list.appendChild(wrap);
+        });
+      }
+      if (!window._memFontsAsked) { window._memFontsAsked = true; ensureFonts().then(updateAllCanvases); }
 
       // Background card
       const bgGrid = document.getElementById('bgColorGrid');
@@ -2247,7 +2604,7 @@
     }
 
     // ---- Same photos, different look per copy ----
-    const STYLE_KEYS = ['themeId', 'borderStyle', 'bgColor', 'maskShuffleIdx', 'caption', 'note', 'hasHeading', 'hasNote', 'showDate', 'captionFont', 'headingSize', 'noteSize'];
+    const STYLE_KEYS = ['themeId', 'borderStyle', 'bgColor', 'maskShuffleIdx', 'fv', 'caption', 'note', 'hasHeading', 'hasNote', 'showDate', 'captionFont', 'headingSize', 'noteSize'];
     function themeById(id) { return ALL_THEMES.find(t => t.id === id) || ALL_THEMES[0]; }
     function pickStyle(o) { const r = {}; STYLE_KEYS.forEach(k => { r[k] = o[k]; }); return r; }
     function styleKey(st) { return STYLE_KEYS.map(k => String(st[k])).join('|'); }
@@ -2391,7 +2748,7 @@
         trackAarohaEvent('design_added_to_cart', state.route, { cart_designs: state.cart.length });
         // Back to the home screen so they can create another design; the floating cart counts up
         state.photos = [null, null, null];
-        state.caption = ''; state.note = ''; state.showDate = false;
+        state.caption = ''; state.note = ''; state.showDate = false; state.fv = '{}';
         state.navStack = [];
         navigate('welcome', false);
         showToast(`Design ${state.cart.length} added! Create another or tap the cart.`);
@@ -3239,7 +3596,7 @@
       state.format = formatChoice;
       trackAarohaEvent('format_selected', 'welcome', { selected_format: formatChoice });
       state.photos = [null, null, null];
-      state.caption = ''; state.note = ''; state.showDate = false;
+      state.caption = ''; state.note = ''; state.showDate = false; state.fv = '{}';
       state.borderTouched = false; state.bgTouched = false;
       alignThemeToMode();
       navigate('photo:0');
