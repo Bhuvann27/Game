@@ -291,6 +291,7 @@
     .track-nav-btn:hover{background:#DDEBFF;box-shadow:0 5px 16px rgba(0,113,227,.18)}
     .track-nav-btn:active{transform:scale(.96)}
     .checkout-error-card{border:1px solid rgba(220,38,38,.38);background:rgba(254,242,242,.94);color:#991B1B;border-radius:14px;padding:11px 13px;font-size:12px;font-weight:600;line-height:1.45;scroll-margin-bottom:160px}
+    @media(max-width:640px){.checkout-error-card:not(.hidden){position:fixed;left:12px;right:12px;bottom:calc(var(--checkout-keyboard-offset,0px) + 12px + env(safe-area-inset-bottom,0px));z-index:110;max-width:560px;margin:0 auto;box-shadow:0 12px 34px rgba(127,29,29,.16)}}
     .checkout-invalid{border-color:#DC2626 !important;box-shadow:0 0 0 3px rgba(220,38,38,.12) !important}
     .refresh-glass-overlay{background:rgba(10,22,51,.42);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%)}
     .refresh-glass-card{background:rgba(255,255,255,.88);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,.88);box-shadow:0 24px 70px rgba(5,10,24,.24)}
@@ -2935,6 +2936,11 @@
       finally{btn.disabled=false;btn.textContent='Check order status';}
     }
 
+    function syncCheckoutKeyboardOffset(){
+      const viewport=window.visualViewport;
+      const keyboardOffset=viewport?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;
+      document.documentElement.style.setProperty('--checkout-keyboard-offset',keyboardOffset+'px');
+    }
     function clearCheckoutValidation(){
       const box=document.getElementById('checkoutValidationMessage');
       if(box){box.textContent='';box.classList.add('hidden');}
@@ -3250,6 +3256,9 @@
         else mEl.addEventListener('load', () => { state.maskImgs[i] = mEl; updateAllCanvases(); });
       });
       window.addEventListener('resize', positionStepperGlassThumb);
+      window.addEventListener('resize',syncCheckoutKeyboardOffset);
+      if(window.visualViewport){window.visualViewport.addEventListener('resize',syncCheckoutKeyboardOffset);window.visualViewport.addEventListener('scroll',syncCheckoutKeyboardOffset);}
+      syncCheckoutKeyboardOffset();
       window.addEventListener('beforeunload',e=>{if(allowNextUnload||!hasUnsavedBoothProgress())return;e.preventDefault();e.returnValue='';return '';});
       document.addEventListener('keydown',e=>{const key=String(e.key||'').toLowerCase();if(key==='f5'||(key==='r'&&(e.ctrlKey||e.metaKey))){if(hasUnsavedBoothProgress()){e.preventDefault();openRefreshWarning();}}});
       document.getElementById('keepEditingBtn').addEventListener('click',closeRefreshWarning);
