@@ -782,6 +782,14 @@
       <div class="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#EAF3FF] flex items-center justify-center text-[#0071E3]"><svg class="w-6 h-6 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg></div>
       <h3 class="text-lg font-bold text-[#1D1D1F]">Placing your order</h3>
       <p id="orderUploadMessage" class="mt-2 text-sm text-[#6E6E73]">Preparing secure order file…</p>
+      <div id="orderUploadRegisteredCard" class="hidden mt-3 rounded-2xl border border-[#34C759]/30 bg-[#34C759]/[.08] px-3 py-3 text-left">
+        <p class="text-xs font-bold text-[#15803D]">Your order has been initiated</p>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <span id="orderUploadRegisteredId" class="text-lg font-extrabold tracking-wide text-[#1D1D1F]"></span>
+          <button id="copyOrderUploadIdBtn" type="button" class="rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#0071E3]">Copy ID</button>
+        </div>
+        <p class="mt-1 text-[10px] text-[#6E6E73]">Your contact details are saved. TXT upload is the next step.</p>
+      </div>
       <div class="mt-5 h-2.5 rounded-full bg-black/[.07] overflow-hidden"><div id="orderUploadBar" class="h-full rounded-full bg-[#0071E3] transition-all duration-300" style="width:2%"></div></div>
       <p id="orderUploadPercent" class="mt-2 text-xs font-bold text-[#0071E3]">2%</p>
       <p class="mt-3 text-[11px] text-[#8A8A90]">Keep this page open until the upload finishes. If the connection drops, your order stays saved on this phone.</p>
@@ -2831,13 +2839,13 @@
     }
 
     async function submitOrderToSupabase(orderRecord) {
-      const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=order_id`, {
+      const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'apikey': SUPABASE_CONFIG.anonKey,
           'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
-          'Prefer': 'resolution=ignore-duplicates,return=minimal'
+          'Prefer': 'return=representation'
         },
         body: JSON.stringify(orderRecord)
       });
@@ -2848,7 +2856,11 @@
         try{const parsed=JSON.parse(detail);reason=parsed.message||parsed.error_description||parsed.hint||parsed.details||parsed.code||detail;}catch(e){}
         throw new Error(`Order registration failed (${res.status}): ${String(reason||'Server rejected the request').slice(0,220)}. Your details remain saved on this phone. Use WhatsApp help if needed.`);
       }
-      return true;
+      const savedRows=await res.json().catch(()=>[]);
+      if(!Array.isArray(savedRows)||!savedRows.some(row=>row.order_id===orderRecord.order_id)){
+        throw new Error('The server did not confirm that your order was saved. Please retry before uploading the TXT.');
+      }
+      return savedRows[0];
     }
 
     async function updateAarohaOrderUpload(p, status, filePath = null, errorMessage = null) {
@@ -3009,10 +3021,12 @@
         pendingOrderDraft = {orderId,attemptToken,registeredOnServer:false,fileName:orderId+'.txt',blob:null,orderRecord,grandTotal,totalCopies,totalDesigns,studentName:nameVal,studentPhone:phoneRaw.slice(-10),itemsSummary:designsMeta.map(d=>'Design #'+d.design_index+' ('+d.format+', '+d.theme_name+'): '+d.requested_copies+'x').join(' | ')};
         await saveAarohaDraft();
         showOrderUploadProgress('Saving your order details…', 2);
-        await submitOrderToSupabase(orderRecord);
+        const savedOrder=await submitOrderToSupabase(orderRecord);
         pendingOrderDraft.registeredOnServer=true;
+        pendingOrderDraft.serverCreatedAt=savedOrder.created_at||null;
         await saveAarohaDraft();
-        showOrderUploadProgress('Order registered. Preparing your secure TXT…', 5);
+        showRegisteredOrderId(orderId);
+        showOrderUploadProgress('Your order has been initiated. Preparing your secure TXT…', 5);
 
         for (let i = 0; i < totalDesigns; i++) {
           const pd = printDesigns[i];
@@ -3091,7 +3105,12 @@
     }
 
     let orderUploadModalDismissed=false;
-    function showOrderUploadProgress(message,percent){const modal=document.getElementById('orderUploadModal');if(!modal)return;if(!orderUploadModalDismissed)modal.classList.remove('hidden');document.getElementById('orderUploadMessage').textContent=message;document.getElementById('orderUploadPercent').textContent=Math.round(percent)+'%';document.getElementById('orderUploadBar').style.width=Math.max(0,Math.min(100,percent))+'%';}
+    function showRegisteredOrderId(orderId){
+      const card=document.getElementById('orderUploadRegisteredCard');
+      const label=document.getElementById('orderUploadRegisteredId');
+      if(card&&label){label.textContent=orderId;card.classList.remove('hidden');}
+    }
+    function showOrderUploadProgress(message,percent){const modal=document.getElementById('orderUploadModal');if(!modal)return;if(!orderUploadModalDismissed)modal.classList.remove('hidden');if(pendingOrderDraft?.registeredOnServer)showRegisteredOrderId(pendingOrderDraft.orderId);document.getElementById('orderUploadMessage').textContent=message;document.getElementById('orderUploadPercent').textContent=Math.round(percent)+'%';document.getElementById('orderUploadBar').style.width=Math.max(0,Math.min(100,percent))+'%';}
     function hideOrderUploadProgress(){document.getElementById('orderUploadModal')?.classList.add('hidden');}
     function showOrderUploadFailure(message){orderUploadModalDismissed=false;showOrderUploadProgress(message||'Upload interrupted. Your details are saved on this phone.',0);const retry=document.getElementById('retryOrderUploadBtn');if(retry)retry.classList.toggle('hidden',!pendingOrderDraft?.blob);document.getElementById('orderUploadHelpBtn')?.classList.remove('hidden');}
     async function uploadAarohaOrderFile(pending){
@@ -3387,6 +3406,7 @@
       document.getElementById('openWhatsappBtn').addEventListener('click', onOpenWhatsApp);
       document.getElementById('confirmedTrackOrderBtn').addEventListener('click',()=>{document.getElementById('trackOrderModal').classList.remove('hidden');});
       document.getElementById('closeOrderUploadModalBtn').addEventListener('click',()=>{orderUploadModalDismissed=true;hideOrderUploadProgress();});
+      document.getElementById('copyOrderUploadIdBtn')?.addEventListener('click',async()=>{const id=document.getElementById('orderUploadRegisteredId')?.textContent||'';if(!id)return;try{await navigator.clipboard.writeText(id);showToast('Order ID copied.');}catch(e){showToast('Please copy the Order ID manually.');}});
       document.getElementById('retryOrderUploadBtn').addEventListener('click',async()=>{orderUploadModalDismissed=false;try{await completePendingAarohaOrder();}catch(e){showOrderUploadFailure((e.message||'Upload failed.')+' Your details and TXT remain saved on this phone.');}});
       document.getElementById('orderUploadHelpBtn').addEventListener('click',contactOrderUploadHelp);
       document.getElementById('createAnotherOrderBtn').addEventListener('click', () => {
