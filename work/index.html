@@ -411,7 +411,7 @@
       analyticsEl('analyticsLoading').classList.remove('hidden');analyticsEl('analyticsDataStatus').textContent='Fetching secure analytics…';
       const win=analyticsWindow();
       try{
-        const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/get_aaroha_analytics',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+ANALYTICS_CONFIG.anonKey},body:JSON.stringify({p_since:win.since,p_until:win.until})});
+        const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/get_aaroha_analytics',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+(analyticsState.token||ANALYTICS_CONFIG.anonKey)},body:JSON.stringify({p_since:win.since,p_until:win.until})});
         const body=await res.json().catch(function(){return {};});
         if(!res.ok){if(res.status===401||res.status===403){analyticsState.token=null;analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsDashboard').classList.add('hidden');}throw new Error(body.message||body.details||body.hint||'Could not load analytics. Check operator access.');}
         if(requestId!==analyticsState.requestId)return;analyticsState.data=body;renderAnalytics(body);analyticsEl('analyticsDataStatus').textContent='Updated '+analyticsDate(body.generated_at,true)+' · Connected to Supabase';
