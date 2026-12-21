@@ -13,7 +13,7 @@ The original MyTrippy root page was backed up at `backups/index.html.before-aaro
 
 The `game` Cloudflare Worker serves `mytrippy.in` and `www.mytrippy.in`. It is deployed separately from GitHub (Wrangler deployment), so a GitHub commit by itself does not publish it.
 
-Print-station access uses Supabase Auth email OTP for `bnonlyuser@gmail.com`, plus the station passcode. In Supabase Dashboard → Authentication → Email Templates → Magic Link, use `{{ .Token }}` in the email template so the operator receives a six-digit OTP rather than only a confirmation link.
+The Work section currently opens in temporary preview mode. The separate Order Status section requires Supabase Auth email OTP for `bnonlyuser@gmail.com`. In Supabase Dashboard → Authentication → Email Templates → Magic Link, use `{{ .Token }}` in the email template so the operator receives a six-digit OTP rather than only a confirmation link.
 
 ## A4 print layout (Canon G3012, bordered)
 
