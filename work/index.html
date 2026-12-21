@@ -275,7 +275,7 @@
       </section>
       <section id="analyticsDashboard" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs text-[#6E6E73]">Live data from the AAROHA Supabase backend</p><p id="analyticsWindowLabel" class="text-[11px] font-semibold text-[#1D1D1F] mt-0.5">Last 7 days</p></div>
-          <div class="flex flex-wrap items-center gap-1.5"><button type="button" data-analytics-range="24h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">24 hours</button><button type="button" data-analytics-range="7d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">7 days</button><button type="button" data-analytics-range="30d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">30 days</button><button type="button" data-analytics-range="all" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">All time</button></div>
+          <div class="flex flex-wrap items-center gap-1.5"><button type="button" data-analytics-range="1h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">1 hr</button><button type="button" data-analytics-range="2h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">2 hr</button><button type="button" data-analytics-range="4h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">4 hr</button><button type="button" data-analytics-range="6h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">6 hr</button><button type="button" data-analytics-range="24h" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">24 hr</button><button type="button" data-analytics-range="7d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">7 days</button><button type="button" data-analytics-range="30d" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">30 days</button><button type="button" data-analytics-range="all" class="analytics-range px-3 py-2 rounded-full text-xs font-semibold bg-white border border-black/10">All time</button></div>
         </div>
         <div id="analyticsLoading" class="hidden rounded-2xl bg-white p-5 text-sm text-[#6E6E73]">Loading analytics from Supabase…</div><p id="analyticsDataStatus" class="text-xs text-[#6E6E73]"></p>
         <div id="analyticsMetrics" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5"></div>
@@ -283,6 +283,7 @@
           <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Visitor-to-order funnel</h3><p class="text-[11px] text-[#6E6E73]">Unique sessions reaching each action</p></div><div id="analyticsFunnel" class="space-y-3"></div></section>
           <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Sections reached</h3><p class="text-[11px] text-[#6E6E73]">How far visitors moved through the booth</p></div><div id="analyticsSections" class="space-y-3"></div></section>
         </div>
+        <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Visitor activity by hour</h3><p class="text-[11px] text-[#6E6E73]">Unique visitors and page opens, shown in your local India time</p></div><div id="analyticsHourly" class="space-y-2"></div><div class="border-t border-black/[0.06] pt-3"><h4 class="text-xs font-semibold text-[#1D1D1F] mb-2">Exact visitor arrival times</h4><div id="analyticsVisitorOpens" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div></div></section>
         <section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><div><h3 class="text-sm font-semibold text-[#1D1D1F]">Daily activity</h3><p class="text-[11px] text-[#6E6E73]">Page visits, upload starts and orders</p></div><div class="flex flex-wrap gap-3 text-[10px] font-semibold text-[#6E6E73]"><span>● Visits</span><span class="text-[#D69B2D]">● Upload starts</span><span class="text-[#16A36A]">● Orders</span></div><div id="analyticsDaily" class="space-y-2"></div></section>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Traffic sources</h3><div id="analyticsSources" class="space-y-2"></div></section><section class="apple-glass rounded-2xl p-4 sm:p-5 space-y-3"><h3 class="text-sm font-semibold text-[#1D1D1F]">Device breakdown</h3><div id="analyticsDevices" class="space-y-2"></div></section></div>
         
@@ -341,7 +342,7 @@
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6dmtwbWR2YW9vY2hnbWtoemp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1ODE1OTIsImV4cCI6MjEwODE1NzU5Mn0.U8LQPAJXVewAqs7LFgydAyFZxlGtA6Qfm05MPC0JOnQ',
       email: 'bnonlyuser@gmail.com'
     };
-    const analyticsState = { token: null, range: '7d', data: null };
+    const analyticsState = { token: null, range: '6h', data: null, requestId: 0 };
     function analyticsEl(id) { return document.getElementById(id); }
     function analyticsEscape(value) {
       return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
@@ -393,20 +394,23 @@
     }
     function analyticsWindow(){
       const end=new Date();let start=new Date('2000-01-01T00:00:00.000Z');
-      if(analyticsState.range==='24h')start=new Date(end.getTime()-86400000);
+      const hours={'1h':1,'2h':2,'4h':4,'6h':6};
+      if(hours[analyticsState.range])start=new Date(end.getTime()-hours[analyticsState.range]*3600000);
+      else if(analyticsState.range==='24h')start=new Date(end.getTime()-86400000);
       else if(analyticsState.range==='7d')start=new Date(end.getTime()-7*86400000);
       else if(analyticsState.range==='30d')start=new Date(end.getTime()-30*86400000);
       return {since:start.toISOString(),until:end.toISOString()};
     }
     async function loadAnalytics(){
+      const requestId=++analyticsState.requestId;
       analyticsEl('analyticsLoading').classList.remove('hidden');analyticsEl('analyticsDataStatus').textContent='Fetching secure analytics…';
       const win=analyticsWindow();
       try{
         const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/get_aaroha_analytics',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+ANALYTICS_CONFIG.anonKey},body:JSON.stringify({p_since:win.since,p_until:win.until})});
         const body=await res.json().catch(function(){return {};});
         if(!res.ok){if(res.status===401||res.status===403){analyticsState.token=null;analyticsEl('analyticsAuthPanel').classList.remove('hidden');analyticsEl('analyticsDashboard').classList.add('hidden');}throw new Error(body.message||body.details||body.hint||'Could not load analytics. Check operator access.');}
-        analyticsState.data=body;renderAnalytics(body);analyticsEl('analyticsDataStatus').textContent='Updated '+analyticsDate(body.generated_at,true)+' · Connected to Supabase';
-      }catch(e){analyticsEl('analyticsDataStatus').textContent=e.message||'Analytics could not be loaded.';}
+        if(requestId!==analyticsState.requestId)return;analyticsState.data=body;renderAnalytics(body);analyticsEl('analyticsDataStatus').textContent='Updated '+analyticsDate(body.generated_at,true)+' · Connected to Supabase';
+      }catch(e){if(requestId===analyticsState.requestId)analyticsEl('analyticsDataStatus').textContent=e.message||'Analytics could not be loaded.';}
       finally{analyticsEl('analyticsLoading').classList.add('hidden');}
     }
     function analyticsMetric(label,value,note){
@@ -444,6 +448,9 @@
       const labels={'welcome':'Welcome / format selection','photo:0':'Photo 1 upload','photo:1':'Photo 2 upload','photo:2':'Photo 3 upload','style':'Style Studio','cart':'Cart','confirmed':'Order confirmation'};
       const sections=data.sections||[], sectionMax=sections.length?Math.max.apply(null,sections.map(function(x){return Number(x.sessions||0);})):0;
       analyticsEl('analyticsSections').innerHTML=sections.length?sections.map(function(x){return analyticsProgress(labels[x.route]||x.route,Number(x.sessions||0),sectionMax);}).join(''):'<p class="text-xs text-[#6E6E73]">Section tracking starts with new visits after this update.</p>';
+      const hourly=data.hourly||[], hourlyMax=Math.max(1,...hourly.map(x=>Number(x.visits||0)));
+      analyticsEl('analyticsHourly').innerHTML=hourly.length?hourly.map(function(x){const d=new Date(x.hour);const label=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});const w=Number(x.visits||0)/hourlyMax*100;return '<div class="grid grid-cols-[62px_1fr_90px] gap-2 items-center text-[10px]"><span class="text-[#6E6E73]">'+analyticsEscape(label)+'</span><div class="h-3 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#0071E3] rounded-full" style="width:'+w.toFixed(1)+'%"></div></div><span class="text-right text-[#4B5563] tabular-nums">'+Number(x.unique_visitors||0)+' unique · '+Number(x.visits||0)+' opens</span></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No visitor opens recorded in this time range.</p>';
+      const opens=data.visitor_opens||[];analyticsEl('analyticsVisitorOpens').innerHTML=opens.length?opens.map(function(x){return '<div class="rounded-lg bg-white border border-black/[0.06] px-2.5 py-2"><p class="text-xs font-semibold text-[#1D1D1F]">'+analyticsEscape(new Date(x.opened_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}))+'</p><p class="text-[10px] text-[#6E6E73]">'+analyticsEscape(analyticsDate(x.opened_at,false))+'</p></div>';}).join(''):'<p class="text-xs text-[#6E6E73] col-span-full">No visitor arrivals in this period.</p>';
       const daily=data.daily||[], dailyMax=daily.length?Math.max(1,...daily.map(function(x){return Math.max(Number(x.visits||0),Number(x.upload_sessions||0),Number(x.orders||0));})):1;
       analyticsEl('analyticsDaily').innerHTML=daily.length?daily.map(function(x){
         return '<div class="grid grid-cols-[64px_1fr_90px] gap-2 items-center text-[10px]"><span class="text-[#6E6E73]">'+analyticsEscape(analyticsDate(x.day,false))+'</span><div class="space-y-1"><div class="h-1.5 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#0071E3]" style="width:'+(Number(x.visits||0)/dailyMax*100).toFixed(1)+'%"></div></div><div class="h-1.5 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#D69B2D]" style="width:'+(Number(x.upload_sessions||0)/dailyMax*100).toFixed(1)+'%"></div></div><div class="h-1.5 rounded-full bg-black/[0.05] overflow-hidden"><div class="h-full bg-[#16A36A]" style="width:'+(Number(x.orders||0)/dailyMax*100).toFixed(1)+'%"></div></div></div><span class="text-right text-[#4B5563] tabular-nums">'+Number(x.visits||0)+' / '+Number(x.upload_sessions||0)+' / '+Number(x.orders||0)+'</span></div>';
@@ -462,7 +469,7 @@
       analyticsEl('analyticsEvents').innerHTML=events.length?events.map(function(x){return '<div class="flex items-center justify-between gap-3 text-xs border-b border-black/[0.05] pb-2"><span class="text-[#4B5563]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</span><strong class="text-[#1D1D1F] tabular-nums">'+Number(x.count||0)+' <span class="text-[10px] font-normal text-[#6E6E73]">· '+Number(x.sessions||0)+' sessions</span></strong></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No visitor events recorded yet. New visits will appear here.</p>';
       const recent=data.recent_events||[];
       analyticsEl('analyticsRecentEvents').innerHTML=recent.length?recent.map(function(x){return '<div class="flex items-start justify-between gap-3 border-b border-black/[0.05] pb-2 text-xs"><div><p class="font-semibold text-[#1D1D1F]">'+analyticsEscape(eventLabels[x.event]||x.event)+'</p><p class="text-[10px] text-[#6E6E73]">'+analyticsEscape(labels[x.route]||x.route||'—')+(x.format?' · '+analyticsEscape(x.format):'')+'</p></div><span class="text-[10px] text-[#6E6E73] whitespace-nowrap">'+analyticsEscape(analyticsDate(x.created_at,true))+'</span></div>';}).join(''):'<p class="text-xs text-[#6E6E73]">No recent visitor activity yet.</p>';
-      analyticsEl('analyticsWindowLabel').textContent={'24h':'Last 24 hours','7d':'Last 7 days','30d':'Last 30 days','all':'All available data'}[analyticsState.range];
+      analyticsEl('analyticsWindowLabel').textContent={'1h':'Last 1 hour','2h':'Last 2 hours','4h':'Last 4 hours','6h':'Last 6 hours','24h':'Last 24 hours','7d':'Last 7 days','30d':'Last 30 days','all':'All available data'}[analyticsState.range];
       document.querySelectorAll('.analytics-range').forEach(function(btn){const active=btn.dataset.analyticsRange===analyticsState.range;btn.classList.toggle('bg-[#0071E3]',active);btn.classList.toggle('text-white',active);btn.classList.toggle('border-[#0071E3]',active);});
     }
     function analyticsSignOut(){
@@ -1620,7 +1627,7 @@
       document.getElementById('analyticsVerifyOtpBtn').addEventListener('click', verifyAnalyticsOtp);
       document.getElementById('analyticsOtpInput').addEventListener('keydown',function(e){if(e.key==='Enter')verifyAnalyticsOtp();});
       document.getElementById('analyticsRefreshBtn').addEventListener('click',loadAnalytics);
-      document.getElementById('analyticsSignOutBtn').addEventListener('click',analyticsSignOut);
+      
       document.querySelectorAll('.analytics-range').forEach(function(btn){btn.addEventListener('click',function(){analyticsState.range=btn.dataset.analyticsRange;loadAnalytics();});});
       document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!analyticsEl('analyticsModal').classList.contains('hidden'))closeAnalytics();});
 
