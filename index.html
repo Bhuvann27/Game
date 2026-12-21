@@ -239,8 +239,8 @@
     .cart-ring { animation: cartRing 1.1s ease-out 2; }
 
     .step-pill { transition: all 0.25s var(--spring); white-space: nowrap; }
-    .toast-pop { animation: toastUp 0.3s var(--spring) forwards; }
-    @keyframes toastUp { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .toast-pop { animation: toastUp 0.32s var(--spring) forwards; }
+    @keyframes toastUp { from { opacity: 0; transform: translate(-50%, 16px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 
 
     /* ===== Always light: ignore phone / browser dark mode and Android "force dark" ===== */
@@ -897,7 +897,7 @@
     </div>
   </div>
 
-  <div id="toast" role="status" aria-live="polite" class="hidden fixed left-1/2 z-[100] w-[calc(100%-24px)] max-w-sm" style="top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);">
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed left-1/2 z-[110] w-[calc(100%-24px)] max-w-md" style="bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);">
     <div id="toastBox" class="flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] font-semibold leading-snug shadow-xl border-2" style="background:#EAF3FF;border-color:#0071E3;color:#0B3A7A;">
       <span id="toastIcon" class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold text-white" style="background:#0071E3;">i</span>
       <span id="toastMsg" class="min-w-0 break-words">Done</span>
@@ -1122,7 +1122,7 @@
     }
 
     // ---- Browser history sync: the phone's Back button walks back through the app's pages ----
-    let histDepth = 0, histIgnore = 0;
+    let histDepth = 0, histIgnore = 0, trackModalHistoryOpen = false;
     function histReset() {
       if (histDepth > 0) { histIgnore++; const n = histDepth; histDepth = 0; history.go(-n); }
       try { history.replaceState({ d: 0, app: 1 }, ''); } catch (e) {}
@@ -1160,7 +1160,7 @@
     }
 
     function openModalIds() {
-      return ['largePreviewModal', 'copyEditModal', 'confirmModal'].filter(id => {
+      return ['largePreviewModal', 'copyEditModal', 'confirmModal', 'trackOrderModal'].filter(id => {
         const el = document.getElementById(id); return el && !el.classList.contains('hidden');
       });
     }
@@ -1176,6 +1176,7 @@
       if (open.length) {              // Back closes a pop-up first, page stays
         open.forEach(id => {
           if (id === 'copyEditModal' && document.getElementById('copyEditCloseBtn')) document.getElementById('copyEditCloseBtn').click();
+          else if (id === 'trackOrderModal') closeTrackOrder(true);
           else document.getElementById(id).classList.add('hidden');
         });
         histDepth = prevDepth;
@@ -2884,6 +2885,7 @@
       // Only accept an actual Order ID string. Click handlers otherwise pass a PointerEvent.
       if(typeof orderId!=='string')orderId='';
       const modal=document.getElementById('trackOrderModal');
+      if(modal.classList.contains('hidden')&&!trackModalHistoryOpen){histDepth++;try{history.pushState({d:histDepth,app:1,modal:'trackOrder'},'');trackModalHistoryOpen=true;}catch(e){histDepth=Math.max(0,histDepth-1);}}
       modal.classList.remove('hidden');document.body.classList.add('overflow-hidden');
       document.getElementById('trackFlipCard').classList.remove('is-revealed');
       document.getElementById('trackOrderError').classList.add('hidden');
@@ -2891,7 +2893,9 @@
       if(orderId){setTimeout(()=>lookupTrackedOrder({preventDefault(){}}),120);}
       else setTimeout(()=>document.getElementById('trackOrderInput').focus(),120);
     }
-    function closeTrackOrder(){
+    function closeTrackOrder(fromHistory=false){
+      if(trackModalHistoryOpen&&!fromHistory){history.back();return;}
+      trackModalHistoryOpen=false;
       document.getElementById('trackOrderModal').classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
     }
