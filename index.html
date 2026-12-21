@@ -777,7 +777,8 @@
   </div>
 
   <div id="orderUploadModal" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-5" style="background:rgba(12,18,32,.38);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)">
-    <div class="apple-glass w-full max-w-sm rounded-[28px] p-6 text-center shadow-2xl">
+    <div class="apple-glass w-full max-w-sm rounded-[28px] p-6 text-center shadow-2xl relative">
+      <button id="closeOrderUploadModalBtn" type="button" class="absolute top-3 right-3 px-3 py-2 rounded-full bg-white/70 text-xs font-bold text-[#31527D]">Go back</button>
       <div class="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#EAF3FF] flex items-center justify-center text-[#0071E3]"><svg class="w-6 h-6 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></svg></div>
       <h3 class="text-lg font-bold text-[#1D1D1F]">Placing your order</h3>
       <p id="orderUploadMessage" class="mt-2 text-sm text-[#6E6E73]">Preparing secure order file…</p>
@@ -2967,7 +2968,8 @@
 
       const btn = document.getElementById('placeOrderBtn');
       const prev = btn.innerHTML;
-      btn.disabled = true; btn.innerHTML = 'Encrypting Design…';
+      btn.disabled = true; btn.innerHTML = 'Registering Order…';
+      orderUploadModalDismissed = false;
 
       try {
         const orderId = await getNextOrderId();
@@ -2987,13 +2989,27 @@
           });
         });
         const totalDesigns = printDesigns.length;
+        const designsMeta = printDesigns.map((pd,i)=>({
+          design_index:i+1,
+          file_name: totalDesigns > 1 ? (orderId+' (Design '+(i+1)+' of '+totalDesigns+')') : (orderId+'.txt'),
+          format:pd.it.format, theme_name:themeById(pd.style.themeId).name,
+          requested_copies:pd.copies, price_inr:pd.priceINR
+        }));
         const createdAt = new Date().toISOString();
         const dateLabel = getFormattedDate();
 
         // ONE encrypted .txt file per order, holding every design in the cart:
         // A26-200.txt contains Design 1, Design 2, ... (each with its own style, theme and copies)
         const bundleDesigns = [];
-        const designsMeta = [];
+        const attemptToken = crypto.randomUUID() + crypto.randomUUID().replace(/-/g,'');
+        const orderRecord = {order_id:orderId,student_name:nameVal,student_phone:phoneRaw.slice(-10),total_designs:totalDesigns,total_copies:totalCopies,total_amount_inr:grandTotal,payment_status:'unpaid',print_status:'pending',designs:designsMeta,upload_status:'initiated',attempt_token:attemptToken};
+        pendingOrderDraft = {orderId,attemptToken,registeredOnServer:false,fileName:orderId+'.txt',blob:null,orderRecord,grandTotal,totalCopies,totalDesigns,studentName:nameVal,studentPhone:phoneRaw.slice(-10),itemsSummary:designsMeta.map(d=>'Design #'+d.design_index+' ('+d.format+', '+d.theme_name+'): '+d.requested_copies+'x').join(' | ')};
+        await saveAarohaDraft();
+        showOrderUploadProgress('Saving your order details…', 2);
+        await submitOrderToSupabase(orderRecord);
+        pendingOrderDraft.registeredOnServer=true;
+        await saveAarohaDraft();
+        showOrderUploadProgress('Order registered. Preparing your secure TXT…', 5);
 
         for (let i = 0; i < totalDesigns; i++) {
           const pd = printDesigns[i];
@@ -3026,14 +3042,6 @@
             stripPng: master.url
           });
 
-          designsMeta.push({
-            design_index: designIndex,
-            file_name: designName,
-            format: it.format,
-            theme_name: themeName,
-            requested_copies: pd.copies,
-            price_inr: pd.priceINR
-          });
         }
 
         btn.innerHTML = 'Encrypting Order…';
@@ -3061,15 +3069,12 @@
           designCount: totalDesigns
         }];
 
-          // Keep the encrypted order locally until Storage AND the order row both confirm.
-        const attemptToken = crypto.randomUUID() + crypto.randomUUID().replace(/-/g,'');
-        const orderRecord = {order_id:orderId,student_name:nameVal,student_phone:phoneRaw.slice(-10),total_designs:totalDesigns,total_copies:totalCopies,total_amount_inr:grandTotal,payment_status:'unpaid',print_status:'pending',designs:designsMeta,upload_status:'initiated',attempt_token:attemptToken};
-        pendingOrderDraft = {orderId,attemptToken,registeredOnServer:false,fileName:encryptedFiles[0].fileName,blob:encryptedFiles[0].blob,orderRecord,grandTotal,totalCopies,totalDesigns,studentName:nameVal,studentPhone:phoneRaw.slice(-10),itemsSummary:designsMeta.map(d=>`Design #${d.design_index} (${d.format}, ${d.theme_name}): ${d.requested_copies}x`).join(' | ')};
+        // The order row is already saved. Attach the encrypted TXT and start its upload.
+        pendingOrderDraft.blob=encryptedFiles[0].blob;
+        pendingOrderDraft.fileName=encryptedFiles[0].fileName;
         await saveAarohaDraft();
-        showOrderUploadProgress('Preparing secure order file…', 2);
         downloadPrintFile({files:encryptedFiles});
         await completePendingAarohaOrder();
-        trackAarohaEvent('order_created', 'confirmed', { order_id: orderId, total_copies: totalCopies, total_designs: totalDesigns });
 
 
       } catch (err) {
@@ -3080,9 +3085,10 @@
       }
     }
 
-    function showOrderUploadProgress(message,percent){const modal=document.getElementById('orderUploadModal');if(!modal)return;modal.classList.remove('hidden');document.getElementById('orderUploadMessage').textContent=message;document.getElementById('orderUploadPercent').textContent=Math.round(percent)+'%';document.getElementById('orderUploadBar').style.width=Math.max(0,Math.min(100,percent))+'%';}
+    let orderUploadModalDismissed=false;
+    function showOrderUploadProgress(message,percent){const modal=document.getElementById('orderUploadModal');if(!modal)return;if(!orderUploadModalDismissed)modal.classList.remove('hidden');document.getElementById('orderUploadMessage').textContent=message;document.getElementById('orderUploadPercent').textContent=Math.round(percent)+'%';document.getElementById('orderUploadBar').style.width=Math.max(0,Math.min(100,percent))+'%';}
     function hideOrderUploadProgress(){document.getElementById('orderUploadModal')?.classList.add('hidden');}
-    function showOrderUploadFailure(message){showOrderUploadProgress(message||'Upload interrupted. Your details are saved on this phone.',0);const retry=document.getElementById('retryOrderUploadBtn');if(retry)retry.classList.remove('hidden');document.getElementById('orderUploadHelpBtn')?.classList.remove('hidden');}
+    function showOrderUploadFailure(message){orderUploadModalDismissed=false;showOrderUploadProgress(message||'Upload interrupted. Your details are saved on this phone.',0);const retry=document.getElementById('retryOrderUploadBtn');if(retry)retry.classList.remove('hidden');document.getElementById('orderUploadHelpBtn')?.classList.remove('hidden');}
     async function uploadAarohaOrderFile(pending){
       if(!window.tus?.Upload)throw new Error('Secure resumable upload could not load. Your order is saved on this phone. Retry when connected.');
       const endpoint='https://czvkpmdvaoochgmkhzjt.storage.supabase.co/storage/v1/upload/resumable';
@@ -3369,7 +3375,8 @@
       document.getElementById('downloadFileBtn').addEventListener('click', onDownloadPrintFile);
       document.getElementById('openWhatsappBtn').addEventListener('click', onOpenWhatsApp);
       document.getElementById('confirmedTrackOrderBtn').addEventListener('click',()=>{document.getElementById('trackOrderModal').classList.remove('hidden');});
-      document.getElementById('retryOrderUploadBtn').addEventListener('click',async()=>{try{await completePendingAarohaOrder();}catch(e){showOrderUploadFailure((e.message||'Upload failed.')+' Your details and TXT remain saved on this phone.');}});
+      document.getElementById('closeOrderUploadModalBtn').addEventListener('click',()=>{orderUploadModalDismissed=true;hideOrderUploadProgress();});
+      document.getElementById('retryOrderUploadBtn').addEventListener('click',async()=>{orderUploadModalDismissed=false;try{await completePendingAarohaOrder();}catch(e){showOrderUploadFailure((e.message||'Upload failed.')+' Your details and TXT remain saved on this phone.');}});
       document.getElementById('orderUploadHelpBtn').addEventListener('click',contactOrderUploadHelp);
       document.getElementById('createAnotherOrderBtn').addEventListener('click', () => {
         state.cart = []; state.photos = [null, null, null]; state.lastOrder = null; state.navStack = []; resetConfirmSteps();
