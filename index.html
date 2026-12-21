@@ -748,7 +748,7 @@
               <span class="w-9 h-9 shrink-0 rounded-full bg-[#1D1D1F] text-white text-base font-extrabold flex items-center justify-center">2</span>
               <h3 class="text-[20px] font-bold text-[#1D1D1F]">Get payment QR on WhatsApp</h3>
             </div>
-            <button id="openWhatsappBtn" type="button" aria-disabled="true" class="btn-whatsapp w-full py-4 text-base font-bold inline-flex items-center justify-center opacity-45">Get payment QR on WhatsApp</button>
+            <button id="openWhatsappBtn" type="button" aria-disabled="true" class="btn-whatsapp w-full py-4 text-base font-bold inline-flex items-center justify-center opacity-45">Get payment QR & pay on WhatsApp</button>
           </div>
 
           <div class="apple-glass rounded-[28px] p-5 flex items-center gap-3">
@@ -1663,7 +1663,6 @@
       document.body.classList.toggle('memory-mode', mem);
       document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('on', (b.dataset.mode === 'memory') === mem));
       document.getElementById('welcomeTitle').textContent = mem ? 'Memory Prints' : 'AAROHA-26';
-      document.getElementById('brandPillText').textContent = mem ? 'Photo Booth' : 'AAROHA-26';
       document.getElementById('memoryCaptionBox').classList.toggle('hidden', !mem);
     }
     // Switching AAROHA-26 <-> Memories keeps photos, border and background choices; only the theme family changes.
@@ -3070,7 +3069,7 @@
       showOrderUploadProgress('Saving your order details…',96);
       await submitOrderToSupabase({...p.orderRecord,file_path:filePath});
       trackAarohaEvent('order_created','confirmed',{order_id:p.orderId,total_copies:p.totalCopies,total_designs:p.totalDesigns});
-      state.lastOrder={orderId:p.orderId,files:[{fileName:p.fileName,blob:p.blob}],filename:p.fileName,grandTotal:p.grandTotal,totalCopies:p.totalCopies,designCount:p.totalDesigns,studentName:p.studentName,studentPhone:p.studentPhone,itemsSummary:p.itemsSummary};
+      state.lastOrder={orderId:p.orderId,files:[{fileName:p.fileName,blob:p.blob}],filename:p.fileName,grandTotal:p.grandTotal,totalCopies:p.totalCopies,designCount:p.totalDesigns,studentName:p.studentName,studentPhone:p.studentPhone,itemsSummary:p.itemsSummary,makeBiggerCount:p.makeBiggerCount||0};
       document.getElementById('confirmedOrderNum').textContent=p.orderId;
       document.getElementById('confirmedFileName').textContent=p.fileName;
       document.getElementById('confirmedOrderMeta').textContent=p.studentName+' · '+p.totalDesigns+' designs · '+p.totalCopies+' copies · ₹'+p.grandTotal;
@@ -3098,7 +3097,7 @@
     }
 
     function buildWhatsAppOrderMessage(o) {
-      const bigger=(o.itemsSummary.match(/4x6/gi)||[]).length;
+      const bigger=Number(o.makeBiggerCount||0);
       return [`AAROHA-26 payment`,`Order ID: ${o.orderId}`,`Total strips / copies: ${o.totalCopies}`,`Make it bigger: ${bigger}`,`Please send the payment QR.`].join('\n');
     }
 
