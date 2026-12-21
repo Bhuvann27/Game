@@ -258,9 +258,12 @@
     .studio-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6E6E73;margin-bottom:8px}
     .studio-title::before{content:'';width:6px;height:6px;border-radius:50%;background:#0071E3}
     .style-left{top:9.6rem}
-    .shuffle-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#fff;color:#8A6A1F;border:1px dashed #C9A24B;white-space:nowrap;transition:transform .15s, background .15s}
-    .shuffle-pill:hover{background:#FFF8E6}
-    .shuffle-pill:active{transform:scale(.95)}
+    .shuffle-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;font-size:11px;font-weight:750;letter-spacing:.015em;background:linear-gradient(135deg,#FFFDF7 0%,#F8EBCB 52%,#EAD39A 100%);color:#76551A;border:1px solid rgba(174,132,48,.42);box-shadow:0 2px 7px rgba(126,91,28,.12),inset 0 1px 0 rgba(255,255,255,.95);white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+    .shuffle-pill svg{width:14px;height:14px;flex-shrink:0;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+    .shuffle-pill:hover{filter:saturate(1.08);box-shadow:0 4px 12px rgba(126,91,28,.2),inset 0 1px 0 rgba(255,255,255,.95);transform:translateY(-1px)}
+    .shuffle-pill:active{transform:scale(.96)}
+    .shuffle-pill:active svg{transform:rotate(180deg)}
+    .shuffle-pill:focus-visible{outline:2px solid #B88932;outline-offset:3px}
     .tgl{width:40px;height:24px;border-radius:999px;background:#D1D1D6;position:relative;transition:background .2s;flex-shrink:0}
     .tgl::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
     .tgl.on{background:#34C759}
@@ -811,7 +814,6 @@
               <p id="trackOrderError" class="hidden text-xs text-red-600" role="status"></p>
               <button id="trackOrderSubmitBtn" type="submit" class="btn-apple-primary w-full py-3.5 text-sm font-bold">Check order status</button>
             </form>
-            <p class="text-[11px] text-center text-[#8A8A90] mt-4">Your payment details are not shown here.</p>
           </section>
           <section class="track-flip-face track-card-back apple-glass track-glow p-5 sm:p-6">
             <div id="trackOrderResult" class="h-full"></div>
@@ -2857,6 +2859,8 @@
       {key:'collected',label:'Collected',detail:'Your order has been collected.'}
     ];
     function openTrackOrder(orderId){
+      // Only accept an actual Order ID string. Click handlers otherwise pass a PointerEvent.
+      if(typeof orderId!=='string')orderId='';
       const modal=document.getElementById('trackOrderModal');
       modal.classList.remove('hidden');document.body.classList.add('overflow-hidden');
       document.getElementById('trackFlipCard').classList.remove('is-revealed');
@@ -2889,7 +2893,7 @@
       document.getElementById('trackFlipCard').classList.add('is-revealed');
     }
     async function lookupTrackedOrder(event){
-      event.preventDefault();
+      event?.preventDefault?.();
       const input=document.getElementById('trackOrderInput'),error=document.getElementById('trackOrderError'),btn=document.getElementById('trackOrderSubmitBtn');
       const id=input.value.trim().toUpperCase();input.value=id;error.classList.add('hidden');
       if(!/^A26-[0-9]{1,8}$/.test(id)){error.textContent='Enter a valid Order ID, such as A26-259.';error.classList.remove('hidden');return;}
@@ -3231,7 +3235,7 @@
 
       // Navigation controls
       document.getElementById('globalBackBtn').addEventListener('click', navigateBack);      document.getElementById('brandHomeBtn').addEventListener('click', () => navigate('welcome'));
-      document.getElementById('trackOrderBtn').addEventListener('click', openTrackOrder);
+      document.getElementById('trackOrderBtn').addEventListener('click', () => openTrackOrder());
       document.getElementById('closeTrackOrderBtn').addEventListener('click', closeTrackOrder);
       document.getElementById('trackOrderModal').addEventListener('click',e=>{if(e.target.id==='trackOrderModal')closeTrackOrder();});
       document.getElementById('trackOrderForm').addEventListener('submit',lookupTrackedOrder);
