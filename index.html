@@ -1204,6 +1204,7 @@
       else if (state.route === 'photo:1') state.route = 'photo:0';
       else state.route = 'welcome';
       renderCurrentRoute();
+      scheduleAarohaDraftSave();
       scrollToTopInstant();
     }
 
