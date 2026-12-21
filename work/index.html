@@ -433,17 +433,25 @@
       const rows=orderStatusState.orders.filter(o=>!q||[o.order_id,o.student_name,o.student_phone].some(v=>String(v||'').toLowerCase().includes(q)));
       document.getElementById('orderStatusCount').textContent=orderStatusState.orders.length+' orders';
       if(!rows.length){list.innerHTML='<div class="apple-glass rounded-2xl p-8 text-center text-sm text-[#6E6E73] md:col-span-2">'+(q?'No matching orders.':'No orders have been created yet.')+'</div>';return;}
-      const statusOptions=ORDER_PRODUCTION_STEPS.map(s=>'<option value="'+s.key+'">'+s.label+'</option>').join('');
       list.innerHTML=rows.map(o=>{
         const id=orderStatusEscape(o.order_id),name=orderStatusEscape(o.student_name),phone=orderStatusEscape(o.student_phone),items=Array.isArray(o.designs)?o.designs:[];
         const details=items.map((d,i)=>'<div class="text-[11px] text-[#6E6E73]">'+orderStatusEscape(d.design_index||i+1)+'. '+orderStatusEscape(d.format||'Photo')+' · '+orderStatusEscape(d.theme_name||'Design')+' · '+Number(d.requested_copies||1)+' copies</div>').join('');
         const prod=ORDER_PRODUCTION_STEPS.find(s=>s.key===o.production_status)?.label||'Order received';
-        return '<article class="order-status-card apple-glass rounded-[22px] p-4 space-y-3" data-managed-order="'+id+'"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="text-[10px] uppercase tracking-wider font-bold text-[#0071E3]">Order ID</p><h3 class="text-xl font-extrabold text-[#1D1D1F]">'+id+'</h3></div><span class="rounded-full px-2.5 py-1 text-[10px] font-bold '+(o.payment_status==='paid'?'bg-[#34C759]/15 text-[#15803D]':'bg-amber-100 text-amber-800')+'">'+(o.payment_status==='paid'?'Payment received':'Payment pending')+'</span></div><div class="grid grid-cols-2 gap-2 text-xs"><div><p class="text-[#8A8A90]">Customer</p><p class="font-semibold text-[#1D1D1F]">'+name+'</p></div><div><p class="text-[#8A8A90]">Phone</p><p class="font-semibold text-[#1D1D1F]">'+phone+'</p></div><div><p class="text-[#8A8A90]">Designs / Copies</p><p class="font-semibold text-[#1D1D1F]">'+Number(o.total_designs||0)+' / '+Number(o.total_copies||0)+'</p></div><div><p class="text-[#8A8A90]">Order amount</p><p class="font-semibold text-[#1D1D1F]">₹'+Number(o.total_amount_inr||0).toLocaleString('en-IN')+'</p></div></div><div class="rounded-xl bg-white/75 border border-black/[.05] px-3 py-2"><p class="text-[10px] text-[#8A8A90] mb-1">Items</p>'+(details||'<p class="text-[11px] text-[#6E6E73]">'+Number(o.total_designs||0)+' designs · '+Number(o.total_copies||0)+' copies</p>')+'</div><p class="text-[10px] text-[#8A8A90]">Created '+orderStatusDate(o.created_at)+' · Current: <strong class="text-[#1D1D1F]">'+prod+'</strong></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><label class="text-[11px] font-semibold text-[#4B5563]">Payment status<select data-payment-status class="apple-input block w-full mt-1 px-3 py-2.5 text-xs"><option value="unpaid" '+(o.payment_status==='unpaid'?'selected':'')+'>Not received</option><option value="paid" '+(o.payment_status==='paid'?'selected':'')+'>Received</option></select></label><label class="text-[11px] font-semibold text-[#4B5563]">Customer progress<select data-production-status class="apple-input block w-full mt-1 px-3 py-2.5 text-xs">'+statusOptions.replace('value="'+(o.production_status||'received')+'"','value="'+(o.production_status||'received')+'" selected')+'</select></label></div><button type="button" data-save-order-status class="btn-primary w-full py-2.5 text-xs font-bold">Save order updates</button><p data-order-save-message class="text-[10px] text-[#6E6E73] min-h-3"></p></article>';
+        const cancelled=o.order_state==='cancelled';
+        const canCancel=!cancelled&&o.payment_status==='unpaid'&&o.production_status==='received';
+        const statusBadge=cancelled
+          ? '<span class="rounded-full px-2.5 py-1 text-[10px] font-bold bg-red-100 text-red-700">Order cancelled</span>'
+          : '<span class="rounded-full px-2.5 py-1 text-[10px] font-bold '+(o.payment_status==='paid'?'bg-[#34C759]/15 text-[#15803D]':'bg-amber-100 text-amber-800')+'">'+(o.payment_status==='paid'?'Payment received':'Payment pending')+'</span>';
+        const controls=cancelled
+          ? '<div class="rounded-xl bg-red-50 border border-red-200 px-3 py-3 text-xs text-red-800"><strong>This order is cancelled.</strong> It remains in the records for reference and is not included in active sales totals.</div>'
+          : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><label class="text-[11px] font-semibold text-[#4B5563]">Payment status<select data-payment-status class="apple-input block w-full mt-1 px-3 py-2.5 text-xs"><option value="unpaid" '+(o.payment_status==='unpaid'?'selected':'')+'>Not received</option><option value="paid" '+(o.payment_status==='paid'?'selected':'')+'>Received</option></select></label><label class="text-[11px] font-semibold text-[#4B5563]">Customer progress<select data-production-status class="apple-input block w-full mt-1 px-3 py-2.5 text-xs">'+ORDER_PRODUCTION_STEPS.map(s=>'<option value="'+s.key+'" '+(s.key===(o.production_status||'received')?'selected':'')+'>'+s.label+'</option>').join('')+'</select></label></div><button type="button" data-save-order-status class="btn-primary w-full py-2.5 text-xs font-bold">Save order updates</button><p data-order-save-message class="text-[10px] text-[#6E6E73] min-h-3"></p>'+
+            (canCancel?'<div class="pt-2 border-t border-black/[.06] space-y-1"><button type="button" data-cancel-order class="w-full rounded-full border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 py-2.5 text-xs font-bold">Cancel accidental order</button><p data-order-cancel-message class="text-[10px] text-red-700 min-h-3" role="status"></p><p class="text-[10px] text-[#8A8A90]">Available only while unpaid and before production starts.</p></div>':'<p class="text-[10px] text-[#8A8A90]">Cancellation is locked after payment is received or production has started.</p>');
+        return '<article class="order-status-card apple-glass rounded-[22px] p-4 space-y-3" data-managed-order="'+id+'"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="text-[10px] uppercase tracking-wider font-bold text-[#0071E3]">Order ID</p><h3 class="text-xl font-extrabold text-[#1D1D1F]">'+id+'</h3></div>'+statusBadge+'</div><div class="grid grid-cols-2 gap-2 text-xs"><div><p class="text-[#8A8A90]">Customer</p><p class="font-semibold text-[#1D1D1F]">'+name+'</p></div><div><p class="text-[#8A8A90]">Phone</p><p class="font-semibold text-[#1D1D1F]">'+phone+'</p></div><div><p class="text-[#8A8A90]">Designs / Copies</p><p class="font-semibold text-[#1D1D1F]">'+Number(o.total_designs||0)+' / '+Number(o.total_copies||0)+'</p></div><div><p class="text-[#8A8A90]">Order amount</p><p class="font-semibold text-[#1D1D1F]">₹'+Number(o.total_amount_inr||0).toLocaleString('en-IN')+'</p></div></div><div class="rounded-xl bg-white/75 border border-black/[.05] px-3 py-2"><p class="text-[10px] text-[#8A8A90] mb-1">Items</p>'+(details||'<p class="text-[11px] text-[#6E6E73]">'+Number(o.total_designs||0)+' designs · '+Number(o.total_copies||0)+' copies</p>')+'</div><p class="text-[10px] text-[#8A8A90]">Created '+orderStatusDate(o.created_at)+' · Current: <strong class="text-[#1D1D1F]">'+(cancelled?'Cancelled':prod)+'</strong>'+(cancelled&&o.cancelled_at?' · Cancelled '+orderStatusDate(o.cancelled_at):'')+'</p>'+controls+'</article>';
       }).join('');
     }
     async function loadManagedOrders(){
       if(!orderStatusState.token)return;const loading=document.getElementById('orderStatusLoading'),list=document.getElementById('orderStatusList');loading.classList.remove('hidden');list.innerHTML='';
-      try{const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/aaroha_orders?select=order_id,student_name,student_phone,total_designs,total_copies,total_amount_inr,payment_status,production_status,created_at,designs&order=created_at.desc&limit=500',{headers:{'apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+orderStatusState.token}});const rows=await res.json().catch(()=>[]);if(!res.ok)throw new Error(rows.message||'Could not load orders.');orderStatusState.orders=Array.isArray(rows)?rows:[];renderManagedOrders();}
+      try{const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/aaroha_orders?select=order_id,student_name,student_phone,total_designs,total_copies,total_amount_inr,payment_status,production_status,order_state,cancelled_at,created_at,designs&order=created_at.desc&limit=500',{headers:{'apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+orderStatusState.token}});const rows=await res.json().catch(()=>[]);if(!res.ok)throw new Error(rows.message||'Could not load orders.');orderStatusState.orders=Array.isArray(rows)?rows:[];renderManagedOrders();}
       catch(e){list.innerHTML='<div class="apple-glass rounded-2xl p-5 text-sm text-red-600 md:col-span-2">'+orderStatusEscape(e.message||'Could not load orders.')+'</div>';}
       finally{loading.classList.add('hidden');}
     }
@@ -453,6 +461,27 @@
       try{const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/update_aaroha_order_management',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+orderStatusState.token},body:JSON.stringify({p_order_id:id,p_payment_status:payment,p_production_status:production})});const body=await res.json().catch(()=>({}));if(!res.ok)throw new Error(body.message||body.details||'Could not save these updates.');msg.textContent='Saved successfully.';await loadManagedOrders();}
       catch(e){msg.textContent=e.message||'Update failed.';msg.className='text-[10px] text-red-600 min-h-3';}
       finally{button.disabled=false;button.textContent='Save order updates';}
+    }
+
+    async function cancelManagedOrder(card,button){
+      const id=card.dataset.managedOrder;
+      if(!window.confirm('Cancel order '+id+'? This is for accidental orders only. It can only be cancelled while unpaid and before production starts.'))return;
+      const msg=card.querySelector('[data-order-cancel-message]');
+      button.disabled=true;button.textContent='Cancelling…';if(msg)msg.textContent='Checking cancellation eligibility…';
+      try{
+        const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/cancel_aaroha_order',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+orderStatusState.token},
+          body:JSON.stringify({p_order_id:id})
+        });
+        const body=await res.json().catch(()=>({}));
+        if(!res.ok)throw new Error(body.message||body.details||'Could not cancel this order.');
+        await loadManagedOrders();
+        if(typeof showToast==='function')showToast('Order '+id+' cancelled.','success');
+      }catch(e){
+        if(msg)msg.textContent=e.message||'Cancellation failed.';
+        button.disabled=false;button.textContent='Cancel accidental order';
+      }
     }
 
     let analyticsShowAllActivity = false;
@@ -1734,7 +1763,7 @@
       document.getElementById('orderStatusOtpInput').addEventListener('keydown',e=>{if(e.key==='Enter')verifyOrderStatusOtp();});
       document.getElementById('orderStatusRefreshBtn').addEventListener('click',loadManagedOrders);
       document.getElementById('orderStatusSearch').addEventListener('input',renderManagedOrders);
-      document.getElementById('orderStatusList').addEventListener('click',e=>{const b=e.target.closest('[data-save-order-status]');if(b){const card=b.closest('[data-managed-order]');if(card)saveManagedOrder(card,b);}});
+      document.getElementById('orderStatusList').addEventListener('click',e=>{const save=e.target.closest('[data-save-order-status]');if(save){const card=save.closest('[data-managed-order]');if(card)saveManagedOrder(card,save);return;}const cancel=e.target.closest('[data-cancel-order]');if(cancel){const card=cancel.closest('[data-managed-order]');if(card)cancelManagedOrder(card,cancel);}});
 
 
       document.getElementById('lockStationBtn').addEventListener('click', async () => {
