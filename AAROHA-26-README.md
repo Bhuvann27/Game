@@ -80,3 +80,13 @@ All designs in the cart (different themes, styles, copies) are packed into a sin
 - The Print Station has an Analytics button in its top bar. Analytics uses a one-time email code for the existing authorized Supabase account `bnonlyuser@gmail.com`; the print desk itself remains in temporary open mode.
 - The dashboard includes visitors, sessions, funnel conversion, sections reached, daily activity, traffic sources, device types, order value, payment/print status and recent orders without student contact details.
 - Visitor funnel tracking starts only after the analytics-enabled student page is deployed. Historical orders remain available, but older visits and upload steps were never recorded and cannot be reconstructed.
+
+
+## Customer order tracking and status management
+
+- Students can open **Track Order** from the booth header and enter the Order ID shown after order creation. The confirmation card includes a copy button and a reminder to save the ID.
+- The customer tracking view reveals a glass-style progress card: Order received → Processing → Printed → Ready for collection → Collected. Payment status, customer phone number and order amount are not returned by the public tracking RPC.
+- The Workstation opens to two cards: **Work** (the existing print workflow) and **Order Status**. Order Status uses the authorised operator email OTP and lists saved orders with customer/order details, payment status and production progress controls.
+- Payment status is private to the Workstation. Production status changes are saved to `aaroha_orders` and appended to `aaroha_order_status_history`, so customers see the timeline on their next tracking check.
+- Customer tracking is a narrow public RPC keyed by Order ID; the private order-management RPC requires the authorised operator JWT.
+- The Cloudflare Worker is deployed separately from GitHub. The latest source commits still need a successful Worker asset deployment before the UI changes appear on `mytrippy.in`.
