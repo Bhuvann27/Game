@@ -3160,7 +3160,20 @@
       const message=p
         ? [`AAROHA-26 upload help`,`Order ID: ${p.orderId}`,`Name: ${p.studentName}`,`Phone: ${p.studentPhone}`,`Designs: ${p.totalDesigns}`,`Copies: ${p.totalCopies}`,`Please find the order TXT attached and help me complete this order.`].join('\n')
         : 'AAROHA-26 upload help. My order upload did not complete. Please contact me.';
-      // Download first, then open the exact AAROHA WhatsApp chat with order details prefilled.
+      if(p?.blob && typeof File!=='undefined' && navigator.share){
+        const file=new File([p.blob],p.fileName||'AAROHA-order.txt',{type:'text/plain'});
+        try{
+          const shareData={files:[file],text:message,title:'AAROHA-26 order TXT'};
+          if(!navigator.canShare || navigator.canShare({files:[file]})){
+            await navigator.share(shareData);
+            return;
+          }
+        }catch(e){
+          if(e?.name==='AbortError')return;
+          console.warn('Native file sharing unavailable:',e);
+        }
+      }
+      // Fallback: save the TXT and open the exact booth WhatsApp chat with the order details.
       if(p?.blob)downloadPrintFile({files:[{fileName:p.fileName||'AAROHA-order.txt',blob:p.blob}]});
       const url=`https://wa.me/${BOOTH_WHATSAPP_NUMBER}?text=${encodeURIComponent(message+' I will attach the downloaded TXT file here.')}`;
       const chat=window.open(url,'_blank','noopener');
