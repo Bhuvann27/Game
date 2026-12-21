@@ -1007,10 +1007,10 @@
         const refHost=document.referrer?new URL(document.referrer).hostname:'';
         const ua=navigator.userAgent||'';
         const deviceType=/iPad|Tablet/i.test(ua)?'tablet':((navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPod|Mobile/i.test(ua)?'mobile':'desktop');
-        const browser=/Edg\\//.test(ua)?'Microsoft Edge':/OPR\\//.test(ua)?'Opera':/(Chrome|CriOS)\\//.test(ua)?'Chrome':/(Firefox|FxiOS)\\//.test(ua)?'Firefox':/Safari\\//.test(ua)?'Safari':'Unknown browser';
+        const browser=/Edg\//.test(ua)?'Microsoft Edge':/OPR\//.test(ua)?'Opera':/(Chrome|CriOS)\//.test(ua)?'Chrome':/(Firefox|FxiOS)\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Unknown browser';
         const os=/Android/i.test(ua)?'Android':/(iPhone|iPad|iPod)/i.test(ua)?'iOS':/Windows NT/i.test(ua)?'Windows':/(Mac OS X|Macintosh)/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Unknown OS';
-        const androidModel=(ua.match(/;\\s*([^;()]+?)\\s+Build\\//i)||[])[1];
-        const deviceModel=androidModel?androidModel.trim().replace(/\\s+/g,' '):(/iPhone/i.test(ua)?'iPhone model not shared':/iPad/i.test(ua)?'iPad model not shared':/iPod/i.test(ua)?'iPod model not shared':deviceType==='desktop'?'Desktop model not shared':'Model not shared by browser');
+        const androidModel=(ua.match(/;\s*([^;()]+?)\s+Build\//i)||[])[1];
+        const deviceModel=androidModel?androidModel.trim().replace(/\s+/g,' '):(/iPhone/i.test(ua)?'iPhone model not shared':/iPad/i.test(ua)?'iPad model not shared':/iPod/i.test(ua)?'iPod model not shared':deviceType==='desktop'?'Desktop model not shared':'Model not shared by browser');
         const deviceInfo={device_type:deviceType,browser:browser,os:os,model:deviceModel};
         const payload={
           visitor_id:aarohaAnalyticsVisitorId,session_id:aarohaAnalyticsSessionId,
