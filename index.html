@@ -1173,10 +1173,14 @@
       const prevDepth = histDepth;
       histDepth = d;
       const open = openModalIds();
-      if (open.length) {              // Back closes a pop-up first, page stays
+      if (open.includes('trackOrderModal')) {
+        // Tracking owns its own history entry, so Back closes only this modal.
+        closeTrackOrder(true);
+        return;
+      }
+      if (open.length) {              // Back closes other pop-ups first, page stays
         open.forEach(id => {
           if (id === 'copyEditModal' && document.getElementById('copyEditCloseBtn')) document.getElementById('copyEditCloseBtn').click();
-          else if (id === 'trackOrderModal') closeTrackOrder(true);
           else document.getElementById(id).classList.add('hidden');
         });
         histDepth = prevDepth;
