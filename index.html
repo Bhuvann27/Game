@@ -3158,20 +3158,13 @@
     async function contactOrderUploadHelp(){
       const p=pendingOrderDraft;
       const message=p
-        ? [`AAROHA-26 upload help`,`Order ID: ${p.orderId}`,`Name: ${p.studentName}`,`Phone: ${p.studentPhone}`,`Designs: ${p.totalDesigns}`,`Copies: ${p.totalCopies}`,`The TXT upload failed. Please help me complete this order.`].join('\n')
+        ? [`AAROHA-26 upload help`,`Order ID: ${p.orderId}`,`Name: ${p.studentName}`,`Phone: ${p.studentPhone}`,`Designs: ${p.totalDesigns}`,`Copies: ${p.totalCopies}`,`Please find the order TXT attached and help me complete this order.`].join('\n')
         : 'AAROHA-26 upload help. My order upload did not complete. Please contact me.';
-      if(p?.blob && typeof File!=='undefined' && navigator.share){
-        const file=new File([p.blob],p.fileName||'AAROHA-order.txt',{type:'text/plain'});
-        try{
-          if(!navigator.canShare || navigator.canShare({files:[file]})){
-            await navigator.share({files:[file],title:'AAROHA order TXT',text:message});
-            return;
-          }
-        }catch(e){if(e?.name==='AbortError')return;console.warn('File share unavailable:',e);}
-      }
+      // Download first, then open the exact AAROHA WhatsApp chat with order details prefilled.
       if(p?.blob)downloadPrintFile({files:[{fileName:p.fileName||'AAROHA-order.txt',blob:p.blob}]});
-      const url=`https://wa.me/${BOOTH_WHATSAPP_NUMBER}?text=${encodeURIComponent(message+' Please find the downloaded TXT file attached.')}`;
-      window.open(url,'_blank','noopener');
+      const url=`https://wa.me/${BOOTH_WHATSAPP_NUMBER}?text=${encodeURIComponent(message+' I will attach the downloaded TXT file here.')}`;
+      const chat=window.open(url,'_blank','noopener');
+      if(!chat)window.location.href=url;
     }
 
     const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
