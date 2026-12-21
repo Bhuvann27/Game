@@ -271,6 +271,18 @@
     .in-popup .style-left{top:0}
     .in-popup #styleCtaBlock{display:none}
     .copy-edit-footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid rgba(0,0,0,.08)}
+  
+    /* AAROHA customer order tracking: restrained liquid-glass flip reveal */
+    .track-flip-stage{perspective:1400px;min-height:420px}
+    .track-flip-card{position:relative;min-height:420px;transform-style:preserve-3d;transition:transform .82s cubic-bezier(.2,.78,.18,1)}
+    .track-flip-card.is-revealed{transform:rotateY(180deg)}
+    .track-flip-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:28px;overflow:hidden}
+    .track-card-back{transform:rotateY(180deg)}
+    .track-glow{background:radial-gradient(circle at 18% 12%,rgba(255,255,255,.9),transparent 34%),linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.58))}
+    .track-skeleton{background:linear-gradient(90deg,rgba(255,255,255,.35) 25%,rgba(255,255,255,.78) 45%,rgba(255,255,255,.35) 65%);background-size:220% 100%;animation:trackShimmer 1.35s ease-in-out infinite}
+    @keyframes trackShimmer{to{background-position-x:-220%}}
+    @media(prefers-reduced-motion:reduce){.track-flip-card{transition:none}.track-skeleton{animation:none}}
+
   </style>
 </head>
 <body>
@@ -309,7 +321,8 @@
           </div>
 
           <div class="flex items-center shrink-0">
-            <button id="topCartBtn" type="button" aria-label="Open Cart" class="hidden ios-glass-btn px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 text-[#1D1D1F] shrink-0 whitespace-nowrap">
+            <button id="trackOrderBtn" type="button" class="ios-glass-btn px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 text-[#1D1D1F] shrink-0 whitespace-nowrap mr-1" aria-label="Track order"><svg class="w-4 h-4 text-[#0071E3]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M13 6l6 6-6 6"/></svg><span>Track Order</span></button>
+              <button id="topCartBtn" type="button" aria-label="Open Cart" class="hidden ios-glass-btn px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 text-[#1D1D1F] shrink-0 whitespace-nowrap">
               <svg class="w-4 h-4 text-[#0071E3] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
               <span>Cart</span>
               <span id="topCartCount" class="min-w-[18px] h-[18px] px-1 rounded-full bg-[#0071E3] text-white text-[10px] font-bold inline-flex items-center justify-center">0</span>
@@ -680,11 +693,13 @@
               </span>
               <h2 class="text-[17px] font-bold text-[#1D1D1F]">Order initiated</h2>
             </div>
-            <div class="flex items-baseline justify-center gap-2 pt-1">
+            <div class="flex items-center justify-center gap-2 pt-1">
               <span class="text-xs font-semibold text-[#6E6E73]">Order ID</span>
               <span id="confirmedOrderNum" class="text-[28px] leading-none font-extrabold tracking-tight text-[#1D1D1F]">A26-200</span>
+              <button id="copyConfirmedOrderBtn" type="button" aria-label="Copy order ID" title="Copy order ID" class="w-8 h-8 rounded-full bg-black/[0.055] hover:bg-black/[0.1] inline-flex items-center justify-center text-[#0071E3] transition-transform active:scale-90"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>
             </div>
             <p id="confirmedOrderMeta" class="text-xs text-[#6E6E73] pt-1"></p>
+            <p class="text-[11px] font-medium text-[#6E6E73] pt-1">Save this Order ID to track your order progress later.</p>
           </div>
 
           <div class="rounded-full bg-[#FFF6DD] border border-[#F59E0B]/50 px-4 py-2.5 text-center text-[13px] font-bold text-[#7A4A05] leading-snug">
@@ -756,6 +771,35 @@
       <svg class="w-[26px] h-[26px] shrink-0" fill="none" stroke="#E8C978" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
       <span id="floatingCartMeta" class="cart-fab-badge absolute -top-1.5 -right-1.5 min-w-[24px] h-[24px] px-1.5 rounded-full text-[12px] font-extrabold flex items-center justify-center">0</span>
     </button>
+  </div>
+
+  <!-- Customer order tracking modal -->
+  <div id="trackOrderModal" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-6 bg-[#0A1633]/35 backdrop-blur-md">
+    <div class="w-full max-w-md">
+      <div class="flex items-center justify-between px-1 pb-3">
+        <div><p class="text-[10px] uppercase tracking-[.18em] font-bold text-[#0071E3]">AAROHA-26</p><h2 class="text-lg font-bold text-[#1D1D1F]">Track your order</h2></div>
+        <button id="closeTrackOrderBtn" type="button" aria-label="Close tracking" class="w-9 h-9 rounded-full bg-white/80 border border-white text-[#1D1D1F] font-bold">✕</button>
+      </div>
+      <div class="track-flip-stage">
+        <div id="trackFlipCard" class="track-flip-card">
+          <section class="track-flip-face track-card-front apple-glass track-glow p-5 sm:p-6 flex flex-col justify-center">
+            <div class="mx-auto mb-4 w-14 h-14 rounded-2xl bg-white/80 border border-white shadow-sm flex items-center justify-center text-[#0071E3]"><svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 18.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M8 12h8M8 16h5"/></svg></div>
+            <h3 class="text-xl font-bold text-center text-[#1D1D1F]">Your order, in progress.</h3>
+            <p class="text-sm text-center text-[#6E6E73] mt-1 mb-6">Enter the Order ID you received after placing your order.</p>
+            <form id="trackOrderForm" class="space-y-3">
+              <label for="trackOrderInput" class="block text-xs font-semibold text-[#4B5563]">Order ID</label>
+              <input id="trackOrderInput" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="e.g. A26-259" class="apple-input w-full px-4 py-3.5 text-base font-bold tracking-wide uppercase" required pattern="A26-[0-9]{1,8}" />
+              <p id="trackOrderError" class="hidden text-xs text-red-600" role="status"></p>
+              <button id="trackOrderSubmitBtn" type="submit" class="btn-apple-primary w-full py-3.5 text-sm font-bold">Check order status</button>
+            </form>
+            <p class="text-[11px] text-center text-[#8A8A90] mt-4">Your payment details are not shown here.</p>
+          </section>
+          <section class="track-flip-face track-card-back apple-glass track-glow p-5 sm:p-6">
+            <div id="trackOrderResult" class="h-full"></div>
+          </section>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Per-copy editor: Style Studio shown as a pop-up sheet with a constant Apply footer -->
@@ -2772,6 +2816,62 @@
       });
     }
 
+
+    const TRACK_STATUS_STEPS = [
+      {key:'received',label:'Order received',detail:'Your order has been created.'},
+      {key:'processing',label:'Processing',detail:'Your order is being prepared.'},
+      {key:'printed',label:'Printed',detail:'Your photos have been printed.'},
+      {key:'ready',label:'Ready for collection',detail:'Your order is ready.'},
+      {key:'collected',label:'Collected',detail:'Your order has been collected.'}
+    ];
+    function openTrackOrder(){
+      const modal=document.getElementById('trackOrderModal');
+      modal.classList.remove('hidden');document.body.classList.add('overflow-hidden');
+      document.getElementById('trackFlipCard').classList.remove('is-revealed');
+      document.getElementById('trackOrderError').classList.add('hidden');
+      document.getElementById('trackOrderInput').value='';
+      setTimeout(()=>document.getElementById('trackOrderInput').focus(),120);
+    }
+    function closeTrackOrder(){
+      document.getElementById('trackOrderModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+    async function copyConfirmedOrderId(){
+      const id=document.getElementById('confirmedOrderNum').textContent.trim();
+      if(!/^A26-[0-9]+$/.test(id))return;
+      try{await navigator.clipboard.writeText(id);showToast('Order ID copied. Save it for tracking.');}
+      catch(e){const t=document.createElement('textarea');t.value=id;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');showToast('Order ID copied. Save it for tracking.');}catch(_){showToast('Please copy your Order ID manually.');}t.remove();}
+    }
+    function renderTrackedOrder(data){
+      const steps=TRACK_STATUS_STEPS, current=Math.max(0,steps.findIndex(s=>s.key===data.production_status));
+      const history=Array.isArray(data.timeline)?data.timeline:[];
+      const latest=history.length?history[history.length-1]:null;
+      const time=(v)=>v?new Date(v).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+      const rows=steps.map((s,i)=>{
+        const hit=history.filter(h=>h.status===s.key).slice(-1)[0];
+        const done=i<=current;
+        return '<div class="flex gap-3 relative"><div class="w-7 shrink-0 flex flex-col items-center"><span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold '+(done?'bg-[#0071E3] text-white':'bg-black/[.06] text-[#8A8A90]')+'">'+(done?'✓':(i+1))+'</span>'+(i<steps.length-1?'<span class="w-px h-8 '+(i<current?'bg-[#0071E3]/50':'bg-black/10')+'"></span>':'')+'</div><div class="min-w-0 pb-3"><p class="text-sm font-bold '+(i===current?'text-[#0071E3]':'text-[#1D1D1F]')+'">'+s.label+'</p><p class="text-[11px] text-[#6E6E73]">'+(hit?time(hit.created_at):(i===0?time(data.created_at):s.detail))+'</p></div></div>';
+      }).join('');
+      document.getElementById('trackOrderResult').innerHTML='<div class="flex items-center justify-between gap-2 mb-4"><span class="text-[10px] uppercase tracking-[.16em] font-bold text-[#0071E3]">Order progress</span><button id="trackAgainBtn" type="button" class="text-xs font-semibold text-[#0071E3]">Track another</button></div><div class="rounded-2xl bg-white/75 border border-white p-4 mb-5"><p class="text-[10px] uppercase tracking-wider font-bold text-[#6E6E73]">Order ID</p><p class="text-2xl font-extrabold tracking-tight text-[#1D1D1F]">'+data.order_id+'</p><div class="mt-3 inline-flex items-center gap-2 rounded-full bg-[#0071E3]/[.08] px-3 py-1.5 text-xs font-bold text-[#005DBB]"><span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>'+steps[current].label+'</div></div><div class="space-y-0">'+rows+'</div><p class="text-[10px] text-[#8A8A90] mt-2">Last updated: '+time(data.status_updated_at||latest?.created_at||data.created_at)+'</p>';
+      document.getElementById('trackAgainBtn').addEventListener('click',()=>{document.getElementById('trackFlipCard').classList.remove('is-revealed');document.getElementById('trackOrderInput').value='';});
+      document.getElementById('trackFlipCard').classList.add('is-revealed');
+    }
+    async function lookupTrackedOrder(event){
+      event.preventDefault();
+      const input=document.getElementById('trackOrderInput'),error=document.getElementById('trackOrderError'),btn=document.getElementById('trackOrderSubmitBtn');
+      const id=input.value.trim().toUpperCase();input.value=id;error.classList.add('hidden');
+      if(!/^A26-[0-9]{1,8}$/.test(id)){error.textContent='Enter a valid Order ID, such as A26-259.';error.classList.remove('hidden');return;}
+      btn.disabled=true;btn.textContent='Checking…';
+      try{
+        const res=await fetch(SUPABASE_CONFIG.url+'/rest/v1/rpc/get_aaroha_order_tracking',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_CONFIG.anonKey,'Authorization':'Bearer '+SUPABASE_CONFIG.anonKey},body:JSON.stringify({p_order_id:id})});
+        const data=await res.json().catch(()=>null);
+        if(!res.ok)throw new Error(data?.message||'Could not check this order right now.');
+        if(!data||!data.found){error.textContent='We could not find that Order ID. Check the number and try again.';error.classList.remove('hidden');return;}
+        renderTrackedOrder(data);
+      }catch(e){error.textContent=e.message||'Something went wrong. Please try again.';error.classList.remove('hidden');}
+      finally{btn.disabled=false;btn.textContent='Check order status';}
+    }
+
     async function placeOrder() {
       if (!state.cart.length) { showToast('Add at least one design to your cart'); return; }
       const nameVal = document.getElementById('studentNameInput').value.trim();
@@ -3088,6 +3188,12 @@
 
       // Navigation controls
       document.getElementById('globalBackBtn').addEventListener('click', navigateBack);      document.getElementById('brandHomeBtn').addEventListener('click', () => navigate('welcome'));
+      document.getElementById('trackOrderBtn').addEventListener('click', openTrackOrder);
+      document.getElementById('closeTrackOrderBtn').addEventListener('click', closeTrackOrder);
+      document.getElementById('trackOrderModal').addEventListener('click',e=>{if(e.target.id==='trackOrderModal')closeTrackOrder();});
+      document.getElementById('trackOrderForm').addEventListener('submit',lookupTrackedOrder);
+      document.getElementById('copyConfirmedOrderBtn').addEventListener('click',copyConfirmedOrderId);
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('trackOrderModal').classList.contains('hidden'))closeTrackOrder();});
       document.getElementById('topCartBtn').addEventListener('click', () => navigate('cart'));
       document.getElementById('floatingCartBtn').addEventListener('click', () => navigate('cart'));
       document.getElementById('cartBackBtn').addEventListener('click', navigateBack);
