@@ -3361,6 +3361,10 @@
         navigate('welcome');
       });
 
+      ['studentNameInput','studentPhoneInput'].forEach((id)=>{
+        const input=document.getElementById(id),error=document.getElementById(id==='studentNameInput'?'studentNameError':'studentPhoneError');
+        input.addEventListener('input',()=>{if(error&&!error.classList.contains('hidden')){error.classList.add('hidden');input.classList.remove('checkout-field-invalid');input.removeAttribute('aria-invalid');}});
+      });
       document.getElementById('placeOrderBtn').addEventListener('click', placeOrder);
       document.getElementById('downloadFileBtn').addEventListener('click', onDownloadPrintFile);
       document.getElementById('openWhatsappBtn').addEventListener('click', onOpenWhatsApp);
