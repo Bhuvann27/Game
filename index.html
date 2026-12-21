@@ -593,6 +593,14 @@
                   <button id="toggleHeading" type="button" role="switch" aria-label="Show heading" class="tgl"></button>
                 </div>
                 <input id="captionInput" type="text" maxlength="40" placeholder="e.g. Besties forever" class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm" />
+                <div class="flex items-center justify-between rounded-xl bg-black/[0.035] px-3 py-2" aria-label="Heading font size controls">
+                  <span class="text-[11px] font-semibold text-[#6E6E73]">Heading size</span>
+                  <div class="flex items-center gap-2">
+                    <button id="headingSizeDown" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Decrease heading size">−</button>
+                    <span id="headingSizeValue" class="w-12 text-center text-xs font-semibold tabular-nums">100%</span>
+                    <button id="headingSizeUp" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Increase heading size">+</button>
+                  </div>
+                </div>
               </div>
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
@@ -600,9 +608,17 @@
                   <button id="toggleNote" type="button" role="switch" aria-label="Show note" class="tgl"></button>
                 </div>
                 <input id="noteInput" type="text" maxlength="60" placeholder="e.g. Never a dull moment" class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm" />
+                <div class="flex items-center justify-between rounded-xl bg-black/[0.035] px-3 py-2" aria-label="Note font size controls">
+                  <span class="text-[11px] font-semibold text-[#6E6E73]">Note size</span>
+                  <div class="flex items-center gap-2">
+                    <button id="noteSizeDown" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Decrease note size">−</button>
+                    <span id="noteSizeValue" class="w-12 text-center text-xs font-semibold tabular-nums">100%</span>
+                    <button id="noteSizeUp" type="button" class="w-8 h-8 rounded-lg bg-white border border-black/10 font-semibold text-base" aria-label="Increase note size">+</button>
+                  </div>
+                </div>
               </div>
               <div>
-                <div class="text-[11px] font-semibold text-[#6E6E73] mb-1.5">Font</div>
+                <div class="text-[11px] font-semibold text-[#6E6E73] mb-1.5">Font style</div>
                 <div id="captionFontRow" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
               </div>
               <label class="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F]"><input id="captionDate" type="checkbox" class="w-4 h-4" /> Add today's date</label>
@@ -959,7 +975,7 @@
       borderStyle: 'filigree',
       bgColor: '#0A1633',
       maskShuffleIdx: 0,
-      mode: 'aaroha', caption: '', note: '', hasHeading: true, hasNote: false, showDate: false, captionFont: 'script',
+      mode: 'aaroha', caption: '', note: '', hasHeading: true, hasNote: false, showDate: false, captionFont: 'script', headingSize: 1, noteSize: 1,
       borderTouched: false, bgTouched: false, editing: null,
       cart: [],
       lastOrder: null,
@@ -1589,8 +1605,8 @@
       const availH = f.h - dateReserve - 16;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink;
       // Natural sizes: heading stays big whether or not a note exists. Both shrink together ONLY if they would overlap.
-      const hMax = Math.round((is4 ? 84 : 46) * fo.s);
-      const nMax = Math.round((head ? (is4 ? 40 : 22) : (is4 ? 64 : 34)) * fo.s);
+      const hMax = Math.round((is4 ? 84 : 46) * fo.s * (state.headingSize || 1));
+      const nMax = Math.round((head ? (is4 ? 40 : 22) : (is4 ? 64 : 34)) * fo.s * (state.noteSize || 1));
       const wid = (lines, size) => { ctx.font = `${fo.w} ${size}px ${fo.stack}`; return lines.every(l => ctx.measureText(l).width <= maxW); };
       let lay = null;
       for (let k = 1; k >= 0.15; k -= 0.04) {
@@ -2060,6 +2076,19 @@
       document.getElementById('toggleHeading').classList.toggle('on', state.hasHeading);
       document.getElementById('toggleNote').classList.toggle('on', state.hasNote);
       document.getElementById('captionDate').checked = state.showDate;
+      const headingPct = Math.round((state.headingSize || 1) * 100);
+      const notePct = Math.round((state.noteSize || 1) * 100);
+      document.getElementById('headingSizeValue').textContent = headingPct + '%';
+      document.getElementById('noteSizeValue').textContent = notePct + '%';
+      document.getElementById('headingSizeDown').disabled = headingPct <= 60;
+      document.getElementById('headingSizeUp').disabled = headingPct >= 160;
+      document.getElementById('noteSizeDown').disabled = notePct <= 60;
+      document.getElementById('noteSizeUp').disabled = notePct >= 160;
+      ['headingSizeDown','headingSizeUp','noteSizeDown','noteSizeUp'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.opacity = el.disabled ? '.35' : '1';
+        el.style.cursor = el.disabled ? 'not-allowed' : 'pointer';
+      });
       const fr = document.getElementById('captionFontRow');
       fr.innerHTML = '';
       FONT_OPTIONS.forEach(f => {
@@ -2189,7 +2218,7 @@
     }
 
     // ---- Same photos, different look per copy ----
-    const STYLE_KEYS = ['themeId', 'borderStyle', 'bgColor', 'maskShuffleIdx', 'caption', 'note', 'hasHeading', 'hasNote', 'showDate', 'captionFont'];
+    const STYLE_KEYS = ['themeId', 'borderStyle', 'bgColor', 'maskShuffleIdx', 'caption', 'note', 'hasHeading', 'hasNote', 'showDate', 'captionFont', 'headingSize', 'noteSize'];
     function themeById(id) { return ALL_THEMES.find(t => t.id === id) || ALL_THEMES[0]; }
     function pickStyle(o) { const r = {}; STYLE_KEYS.forEach(k => { r[k] = o[k]; }); return r; }
     function styleKey(st) { return STYLE_KEYS.map(k => String(st[k])).join('|'); }
@@ -3179,6 +3208,17 @@
       document.getElementById('captionInput').addEventListener('input', e => { state.caption = e.target.value; updateAllCanvases(); });
       document.getElementById('noteInput').addEventListener('input', e => { state.note = e.target.value; updateAllCanvases(); });
       document.getElementById('captionDate').addEventListener('change', e => { state.showDate = e.target.checked; updateAllCanvases(); });
+      const adjustMemoryTextSize = (key, delta) => {
+        const next = Math.max(0.6, Math.min(1.6, Math.round(((state[key] || 1) + delta) * 100) / 100));
+        if (next === state[key]) return;
+        state[key] = next;
+        renderStyleControls();
+        updateAllCanvases();
+      };
+      document.getElementById('headingSizeDown').addEventListener('click', () => adjustMemoryTextSize('headingSize', -0.1));
+      document.getElementById('headingSizeUp').addEventListener('click', () => adjustMemoryTextSize('headingSize', 0.1));
+      document.getElementById('noteSizeDown').addEventListener('click', () => adjustMemoryTextSize('noteSize', -0.1));
+      document.getElementById('noteSizeUp').addEventListener('click', () => adjustMemoryTextSize('noteSize', 0.1));
       document.getElementById('toggleHeading').addEventListener('click', () => { state.hasHeading = !state.hasHeading; renderStyleControls(); updateAllCanvases(); });
       document.getElementById('toggleNote').addEventListener('click', () => { state.hasNote = !state.hasNote; renderStyleControls(); updateAllCanvases(); });
       document.getElementById('copyEditApplyBtn').addEventListener('click', () => closeCopyEditor(true));
