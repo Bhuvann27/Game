@@ -981,12 +981,33 @@
     let draftRevision = 0;
     function openAarohaDraftDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(AAROHA_DRAFT_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('drafts'))req.result.createObjectStore('drafts');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
     async function photoForAarohaStorage(photo){
-      if(!photo)return null;const out={...photo};const img=photo.img;delete out.img;
-      if(img&&img.src){if(img.src.startsWith('data:'))out.imgDataUrl=img.src;else{const c=document.createElement('canvas');c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);out.imgDataUrl=c.toDataURL('image/jpeg',0.92);}}
+      if(!photo)return null;
+      const out={...photo},img=photo.img;delete out.img;
+      if(img&&(img.complete||img.naturalWidth||img.width)){
+        const canvas=document.createElement('canvas');
+        canvas.width=img.naturalWidth||img.width;canvas.height=img.naturalHeight||img.height;
+        const ctx=canvas.getContext('2d');
+        if(!canvas.width||!canvas.height)throw new Error('Photo is not ready to save yet.');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        out.imgBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not prepare photo for saving.')),'image/jpeg',0.92));
+        delete out.imgDataUrl;
+      }
       return out;
     }
     async function photoFromAarohaStorage(photo){
-      if(!photo)return null;const out={...photo};const src=out.imgDataUrl;delete out.imgDataUrl;if(src){const img=new Image();img.src=src;try{await img.decode();}catch(e){await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});}out.img=img;}return out;
+      if(!photo)return null;
+      const out={...photo};
+      if(out.imgBlob instanceof Blob){
+        const img=new Image();img.src=URL.createObjectURL(out.imgBlob);
+        try{await img.decode();}catch(e){await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});}
+        out.img=img;
+      }else if(out.imgDataUrl){
+        const src=out.imgDataUrl;delete out.imgDataUrl;
+        const img=new Image();img.src=src;
+        try{await img.decode();}catch(e){await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});}
+        out.img=img;
+      }
+      return out;
     }
     async function saveAarohaDraft(){
       const revision=++draftRevision;
@@ -1167,7 +1188,9 @@
         histReset();
       }
       state.route = newRoute;
-      renderCurrentRoute();      scrollToTopInstant();
+      renderCurrentRoute();
+      scheduleAarohaDraftSave();
+      scrollToTopInstant();
     }
 
     // One step back inside the app (no browser history change)
