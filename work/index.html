@@ -470,7 +470,7 @@
       finally{button.disabled=false;button.innerHTML=old;}
     }
     async function downloadManagedOrderTxt(path,button){
-      if(!path||!orderStatusState.token)return;const old=button.textContent;button.disabled=true;button.textContent='Downloading…';
+      if(!path||!orderStatusState.token)return;const old=button.textContent;button.disabled=true;button.innerHTML='<span class="inline-flex items-center gap-2"><span class="loading-spinner"></span> Downloading…</span>';
       try{const url=ANALYTICS_CONFIG.url+'/storage/v1/object/aaroha-order-files/'+path.split('/').map(encodeURIComponent).join('/');const res=await fetch(url,{headers:{apikey:ANALYTICS_CONFIG.anonKey,Authorization:'Bearer '+orderStatusState.token}});if(!res.ok)throw new Error('Could not download TXT ('+res.status+').');const blob=await res.blob();const a=document.createElement('a'),objectUrl=URL.createObjectURL(blob);a.href=objectUrl;a.download=path.split('/').pop()||'AAROHA-order.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);button.textContent='Downloaded';}
       catch(e){button.textContent=old;showToast(e.message||'Download failed.');}
       finally{button.disabled=false;}
@@ -483,7 +483,7 @@
     }
     async function saveManagedOrder(card,button){
       const id=card.dataset.managedOrder,payment=card.querySelector('[data-payment-status]').value,production=card.querySelector('[data-production-status]').value,msg=card.querySelector('[data-order-save-message]');
-      button.disabled=true;button.textContent='Saving…';msg.textContent='Updating securely…';
+      button.disabled=true;button.innerHTML='<span class="inline-flex items-center gap-2"><span class="loading-spinner"></span> Saving…</span>';msg.textContent='Updating securely…';
       try{const res=await fetch(ANALYTICS_CONFIG.url+'/rest/v1/rpc/update_aaroha_order_management',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANALYTICS_CONFIG.anonKey,'Authorization':'Bearer '+orderStatusState.token},body:JSON.stringify({p_order_id:id,p_payment_status:payment,p_production_status:production})});const body=await res.json().catch(()=>({}));if(!res.ok)throw new Error(body.message||body.details||'Could not save these updates.');msg.textContent='Saved successfully.';await loadManagedOrders();}
       catch(e){msg.textContent=e.message||'Update failed.';msg.className='text-[10px] text-red-600 min-h-3';}
       finally{button.disabled=false;button.textContent='Save order updates';}
