@@ -1665,6 +1665,7 @@
 
 
       document.getElementById('lockStationBtn').addEventListener('click', async () => {
+        orderStatusState.token=null;
         state.passcode = '';
         realtimeChannel = null;
         state.operatorSession = null;
