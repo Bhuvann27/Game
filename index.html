@@ -307,6 +307,54 @@
     .refresh-pill{border-radius:999px;padding:12px 18px;font-size:13px;font-weight:750;transition:transform .18s ease,filter .18s ease}
     .refresh-pill:active{transform:scale(.96)}
     @media(max-width:360px){#brandHomeBtn{padding-left:7px;padding-right:7px}.track-nav-btn{padding-left:11px;padding-right:11px;font-size:12px}}
+
+/* ===== Shoot-your-photo upload ===== */
+#subUploadArea:not(.hidden){display:flex;flex-direction:column;gap:12px}
+#subUploadArea>*{margin:0!important}#repeatPhotoBox{order:-1}
+.sh-wrap{position:relative;width:100%;height:470px}.sh{position:absolute;left:0;top:0;width:100%;height:470px;transform-origin:0 0;border-radius:22px;background:#F1F1F4;user-select:none;-webkit-user-select:none;--c:#F26B1D}
+.sh *{box-sizing:border-box}
+.sh-count{background:#F1F1F4;border-radius:99px;padding:6px 11px;font-size:11px;font-weight:700;white-space:nowrap}
+body.sh-on #floatingCartWrap{display:none!important}
+@media(max-height:500px){body.sh-on header.apple-nav{position:static}}
+.sh-board{position:absolute;top:14px;left:50%;width:min(230px,66%);height:165px;transform:translateX(-50%);border:2px dashed #b9b9c0;border-radius:28px;background:#fff;text-align:center;padding-top:14px;box-shadow:0 14px 30px -16px #0004}
+.sh-board b{display:block;font-size:16px;line-height:20px;min-height:20px;margin-top:42px}.sh-board small{display:block;font-size:11px;color:#8e8e93}
+.sh-board i{position:absolute;left:50%;bottom:6px;margin-left:-38px;width:76px;height:52px;border:2px solid #f26b1d55;border-radius:10px}
+.sh-ring{position:absolute;left:50%;top:12px;margin-left:-20px;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--c);background:#fff;box-shadow:0 2px 10px #0002}
+.sh-hoop{position:absolute;left:50%;margin-left:-55px;top:160px;width:110px;height:80px;pointer-events:none;overflow:visible;transform-origin:50% 6px}
+.sh-back{z-index:2}.sh-front{z-index:4}
+.sh.swish .sh-front{animation:shNet .7s}
+@keyframes shNet{25%{transform:scaleY(1.3) scaleX(.9)}55%{transform:scaleY(.9)}}
+.sh-dots{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible;fill:#8e8e93}
+.sh.aim .sh-dots{fill:var(--c)}
+.sh.aim .sh-board{border-color:var(--c);box-shadow:0 0 0 6px #f26b1d33,0 0 34px #f26b1d88}
+.sh.done .sh-board{border-color:#22a45d;box-shadow:0 0 34px #22a45d77}
+.sh-card{position:absolute;left:0;top:0;width:92px;height:110px;margin:0;padding:6px 6px 22px;background:#fff;border:0;border-radius:12px;z-index:6;touch-action:none;cursor:grab;box-shadow:0 10px 22px -6px #0006}
+.sh-card canvas{width:80px;height:82px;border-radius:7px;display:block;pointer-events:none}
+.sh-card span{position:absolute;left:0;right:0;bottom:5px;font-size:11px;font-weight:800;color:#1D1D1F}
+.sh-card:after{content:'';position:absolute;inset:-7px;border-radius:18px;border:3px solid var(--c);box-shadow:0 0 22px 6px #f26b1daa,inset 0 0 12px #f26b1d88;animation:shGlow 1.1s ease-in-out infinite;pointer-events:none}
+@keyframes shGlow{50%{transform:scale(1.09);opacity:.55}}
+.sh.empty .sh-card{border:2.5px dashed var(--c);cursor:pointer}
+.sh.empty .sh-card canvas{display:none}
+.sh.empty .sh-card:before{content:'+';position:absolute;inset:0 0 20px;display:grid;place-items:center;font-size:46px;color:var(--c)}
+.sh.flying .sh-card:after{display:none}
+.sh-ghost{opacity:0;pointer-events:none}
+.sh-hand{position:absolute;left:0;top:0;width:48px;height:58px;z-index:8;opacity:0;pointer-events:none;filter:drop-shadow(0 4px 5px #0005)}
+.sh-hand svg{display:block}.sh-hand.tap{opacity:1}.sh-hand.tap svg{animation:shTap 1.2s ease-in-out infinite}
+@keyframes shTap{0%,100%{transform:translate(9px,14px)}45%{transform:none}60%{transform:scale(.9)}}
+.sh-ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--c);opacity:0;z-index:7;pointer-events:none}
+.sh.empty .sh-ripple{animation:shRip 1.2s ease-out .5s infinite}
+@keyframes shRip{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
+.sh.empty .sh-card span{display:none}.sh.empty .sh-card:before{inset:0}
+.sh-pop{position:absolute;left:0;right:0;top:100px;z-index:9;text-align:center;font-size:34px;font-weight:900;color:#22a45d;opacity:0;pointer-events:none;text-shadow:0 2px 0 #fff}
+.sh.swish .sh-pop{animation:shPop 1s}
+@keyframes shPop{20%{opacity:1;transform:scale(1.3)}80%{opacity:1}}
+.sh-foot{z-index:7;position:absolute;left:10px;right:10px;bottom:10px;text-align:center}
+.sh-say{text-shadow:0 0 6px #fff,0 0 3px #fff;font-size:15px;font-weight:800;margin:0 0 2px;min-height:22px}
+.sh-name{font-size:11px;color:#6E6E73;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-btns{display:flex;gap:8px;justify-content:center}
+.sh-btns button{border-radius:99px;padding:11px 18px;font-size:13px;font-weight:700;background:#fff}
+.sh-btns .go{background:#1D1D1F;color:#fff}
+@media(prefers-reduced-motion:reduce){.sh *,.sh *:after{animation:none!important}}
   </style>
 </head>
 <body>
@@ -465,19 +513,26 @@
               <p id="photoStepCounter" class="text-xs font-semibold uppercase tracking-wider text-[#0071E3]">Photo 1 of 3</p>
               <h2 id="photoStepTitle" class="text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] mt-0.5">Add Photo 1</h2>
             </div>
+            <span id="shCount" class="sh-count ml-auto hidden"></span>
             <span id="photoFormatStatus" class="hidden text-xs font-medium text-[#6E6E73]">Processing…</span>
           </div>
 
           <!-- Upload Dropzone -->
           <div id="subUploadArea" class="space-y-3">
-            <label id="dropZoneLabel" class="group block rounded-[22px] border border-dashed border-black/15 hover:border-[#0071E3]/60 bg-white/65 hover:bg-white/95 transition-all p-9 sm:p-12 text-center cursor-pointer">
-              <input id="stepFileInput" type="file" accept="image/*" class="hidden" />
-              <div class="w-12 h-12 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center mx-auto mb-3 transition-transform group-hover:scale-105">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-              </div>
-              <p class="text-[15px] font-semibold text-[#1D1D1F]">Choose a photo</p>
-              <p class="text-xs text-[#6E6E73] mt-1">Full clarity · JPG, PNG, HEIC, WEBP &amp; more</p>
-            </label>
+            <div class="sh-wrap"><div id="dropZoneLabel" class="sh empty">
+  <input id="stepFileInput" type="file" accept="image/*" class="hidden" />
+  <div class="sh-board"><div class="sh-ring"></div><b aria-live="polite"></b><small>or take a shot</small><i></i></div>
+  <svg class="sh-hoop sh-back" viewBox="0 0 110 80"><path d="M5 10a50 9 0 0 1 100 0" fill="none" stroke="#b84a0e" stroke-width="5"/></svg>
+  <svg class="sh-hoop sh-front" viewBox="0 0 110 80" fill="none"><path d="M7 13L46 74M23 18L55 75M39 19.5L64 74M55 20L73 72M71 19.5L81 68M39 19.5L29 68M55 20L37 72M71 19.5L46 74M87 18L55 75M103 13L64 74M7 13L29 68M103 13L81 68M29 68Q55 82 81 68M19 40Q55 54 91 40" stroke="#8a8d96" stroke-width="1.6"/><path d="M5 10a50 9 0 0 0 100 0" stroke="#F26B1D" stroke-width="6"/></svg>
+  <svg class="sh-dots"></svg>
+  <div class="sh-pop">SWISH!</div>
+  <i class="sh-ripple"></i>
+  <div class="sh-card sh-ghost"><canvas width="160" height="164"></canvas><span></span></div>
+  <button type="button" class="sh-card sh-ball"><canvas width="160" height="164"></canvas><span></span></button>
+  <div class="sh-hand"><svg width="48" height="58" viewBox="0 0 48 58"><path d="M14 33V8a4.5 4.5 0 0 1 9 0v17a4 4 0 0 1 8 1a4 4 0 0 1 8 1a3.7 3.7 0 0 1 7 2v10c0 11-6 17-15 17h-3c-7 0-10-3-14-9L5 36c-2-4 3-8 6-5z" fill="#fff" stroke="#1D1D1F" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  <div class="sh-foot"><p class="sh-name"></p>
+    <div class="sh-btns"><button type="button" class="go"></button><button type="button" class="alt">Change photo</button></div></div>
+</div></div>
 
             <!-- Repeat options: Photo 2 -> repeat Photo 1 | Photo 3 -> repeat Photo 1 or Photo 2 -->
             <div id="repeatPhotoBox" class="hidden rounded-2xl bg-[#0071E3]/[0.07] border border-[#0071E3]/20 p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left">
@@ -3141,6 +3196,10 @@
       if (sw) sw.classList.toggle('hidden', !(state.route.startsWith('photo:') || state.route === 'style'));
       applyModeUI();
 
+      const shooting = state.route.startsWith('photo:') && !state.photos[getActivePhotoIndex()];
+      document.body.classList.toggle('sh-on', shooting);
+      document.getElementById('shCount').classList.toggle('hidden', !shooting);
+
       if (isWelcome) return;
 
       ['viewPhotoUploadCrop', 'viewStyle', 'viewCart', 'viewConfirmed'].forEach(id => {
@@ -3176,6 +3235,7 @@
             document.getElementById('repeatPhoto2Btn').classList.toggle('hidden', !(idx === 2 && has2));
           }
         }
+        if (!photo) shotSync(idx, totalP);
         updateAllCanvases();
       } else if (state.route === 'style') {
         document.getElementById('viewStyle').classList.remove('hidden');
@@ -3191,13 +3251,17 @@
 
     async function handleFilePicked(file) {
       if (!file) return;
+      const slot = getActivePhotoIndex();
+      if (!state.photos[slot]) say('Opening your photo…');
       trackAarohaEvent('upload_started', state.route, { photo_index: getActivePhotoIndex() });
       const status = document.getElementById('photoFormatStatus');
       status.classList.remove('hidden');
       try {
         const img = await loadAnyImageFile(file);
-        state.photos[getActivePhotoIndex()] = { img, zoom: 1, x: 0, y: 0, rotation: 0 };
-        trackAarohaEvent('photo_uploaded', state.route, { photo_index: getActivePhotoIndex() });
+        if (state.photos[slot]) { // "Change Photo" on the crop screen: swap directly, no shot
+          state.photos[slot] = { img, zoom: 1, x: 0, y: 0, rotation: 0 };
+          trackAarohaEvent('photo_uploaded', state.route, { photo_index: slot });
+        } else held()[slot] = { img, name: file.name || 'Your photo' };
         renderCurrentRoute();
       } catch (e) {
         trackAarohaEvent('photo_upload_failed', state.route, { photo_index: getActivePhotoIndex() });
@@ -3729,9 +3793,9 @@
       document.getElementById('stepFileInput').addEventListener('change', (e) => { if (e.target.files[0]) handleFilePicked(e.target.files[0]); e.target.value = ''; });
       document.getElementById('replaceFileInput').addEventListener('change', (e) => { if (e.target.files[0]) handleFilePicked(e.target.files[0]); e.target.value = ''; });
       const dz = document.getElementById('dropZoneLabel');
-      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-[#0071E3]'); });
-      dz.addEventListener('dragleave', () => dz.classList.remove('border-[#0071E3]'));
-      dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('border-[#0071E3]'); if (e.dataTransfer.files[0]) handleFilePicked(e.dataTransfer.files[0]); });
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('aim'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('aim'));
+      dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('aim'); if (e.dataTransfer.files[0]) handleFilePicked(e.dataTransfer.files[0]); });
 
       document.getElementById('cropConfirmNextBtn').addEventListener('click', () => {
         const idx = getActivePhotoIndex();
@@ -3762,6 +3826,140 @@
         state.photos = [null, null, null]; state.navStack = [];
         navigate('welcome', false);
         showToast('Reset design');
+      });
+    }
+
+
+    // ===== Shoot-your-photo upload: add -> watch the demo -> pull back and release =====
+    const shotHold = new WeakMap(); // keyed by the photos array, so a new design starts clean
+    const SH = { busy:false, run:0, miss:0, s:1 };
+    const UP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg>';
+    const stuck = () => { const h = document.querySelector('header.apple-nav'); return getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0; };
+    function fit() { // one fixed design, scaled to whatever phone it is on
+      const el = document.getElementById('dropZoneLabel'), wrap = el.parentElement, w = wrap.clientWidth; if (!w) return;
+      const room = window.innerHeight - stuck() - 16, k = Math.max(.55, Math.min(1, room / 470, w / 290)), H = Math.max(470, Math.min(520, room / k));
+      el.style.width = w / k + 'px'; el.style.height = H + 'px'; el.style.transform = `scale(${k})`; wrap.style.height = H * k + 'px';
+      SH.s = k; SH.vw = window.innerWidth; SH.vh = window.innerHeight;
+    }
+    function reveal() {
+      const r = document.querySelector('.sh-wrap').getBoundingClientRect(), top = stuck();
+      if (r.height && (r.bottom > window.innerHeight || r.top < top)) window.scrollTo({ top: window.scrollY + r.top - top - 8, behavior: 'smooth' });
+    }
+    const held = () => { if (!shotHold.has(state.photos)) shotHold.set(state.photos, []); return shotHold.get(state.photos); };
+    const q = s => document.querySelector('#dropZoneLabel ' + s);
+    const say = t => { q('.sh-board b').textContent = t; }; // on the backboard, so a finger never hides it
+    function geo() { const el = q('.sh-ball').parentElement, W = el.clientWidth, H = el.clientHeight; return { el, W, cx:W/2, rim:170, x:W/2, y:H-170 }; }
+    function place(n, x, y, s = 1, r = 0) { n.style.transform = `translate(${x-46}px,${y-55}px) rotate(${r}deg) scale(${s})`; }
+    function arc(sx, sy, tx, u) {
+      const g = geo(), top = Math.min(g.rim - 85, sy - 10), up = Math.max(1, sy - top), k = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(g.rim - top));
+      return { x: sx + (tx - sx) * u, y: top + up / (k*k) * (u-k) * (u-k), falling: u > k };
+    }
+    function dots(sx, sy, tx, show) {
+      q('.sh-dots').innerHTML = show ? Array.from({length:16}, (_, i) => { const p = arc(sx, sy, tx, (i+1)/17); return p.y < 140 ? '' : `<circle cx="${p.x}" cy="${p.y}" r="${4.5 - i*0.16}" opacity="${1 - i*0.045}"/>`; }).join('') : '';
+    }
+    function tween(ms, step) {
+      return new Promise(done => { const t0 = performance.now(); (function f(now) { const u = Math.min(1, Math.max(0, (now - t0) / ms)); step(u); u < 1 ? requestAnimationFrame(f) : done(); })(t0); });
+    }
+    function rest() {
+      const g = geo(); g.el.classList.remove('aim', 'flying');
+      const b = q('.sh-ball'); b.style.opacity = 1; b.style.zIndex = 6; place(b, g.x, g.y); dots(0,0,0,false);
+      const hand = q('.sh-hand'), rip = q('.sh-ripple'), empty = !held()[SH.slot];
+      hand.classList.toggle('tap', empty); hand.style.opacity = '';
+      if (empty) hand.style.transform = `translate(${g.x - 6}px,${g.y + 8}px)`;
+      rip.style.left = (g.x + 12) + 'px'; rip.style.top = (g.y + 12) + 'px';
+    }
+    function stopDemo() { SH.run++; q('.sh-ghost').style.opacity = 0; const h = q('.sh-hand'); h.classList.remove('tap'); h.style.opacity = 0; }
+    function demo() {
+      stopDemo(); const id = SH.run, t0 = performance.now(), ghost = q('.sh-ghost'), hand = q('.sh-hand');
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // still teaches, but only twice
+      (function loop(now) {
+        const g = geo(); if (id !== SH.run || !g.W) return;
+        if (calm && now - t0 > 6800) { q('.sh-ghost').style.opacity = 0; q('.sh-ball').style.opacity = 1; hand.style.opacity = 0; dots(g.x, g.y, g.cx, true); say('Pull down, then let go'); return; }
+        const t = Math.max(0, now - t0) % 3400, pull = Math.min(1, Math.max(0, (t - 600) / 900)), y = g.y + 45 * pull;
+        let gx = g.x, gy = y, s = 1, o = 0;
+        if (t < 1900) { o = t > 600 ? .75 : 0; dots(g.x, y, g.cx, t > 600); g.el.classList.toggle('aim', pull > .5);
+          say(t < 600 ? '1. Press your photo' : t < 1500 ? '2. Pull it down ⬇' : '3. Let go!'); }
+        else if (t < 2700) { const p = arc(g.x, g.y + 45, g.cx, (t - 1900) / 800); gx = p.x; gy = p.y; s = 1 - .45 * (t - 1900) / 800; o = .85; dots(0,0,0,false); ghost.style.zIndex = p.falling ? 3 : 6; say('…into the basket 🏀'); }
+        else { g.el.classList.remove('aim'); say('Your turn! 👇'); }
+        place(ghost, gx, gy, s); ghost.style.opacity = o ? 1 : 0; q('.sh-ball').style.opacity = o ? 0 : 1; // only one card is ever on screen
+        if (t < 1900) ghost.style.zIndex = 6;
+        hand.style.opacity = t < 1800 ? 1 : 0; hand.style.transform = `translate(${g.x - 18}px,${y + 4 + 24 * Math.max(0, 1 - t / 500)}px)`;
+        requestAnimationFrame(loop);
+      })(t0);
+    }
+    function shotSync(idx, total) {
+      if (SH.busy) return;
+      if (!SH.ready) shotSetup();
+      const p = held()[idx], el = geo().el;
+      if (SH.slot !== idx) { SH.slot = idx; SH.miss = 0; }
+      fit(); stopDemo(); el.classList.remove('done', 'swish'); el.classList.toggle('empty', !p);
+      if (p) document.getElementById('repeatPhotoBox').classList.add('hidden');
+      document.getElementById('shCount').textContent = `Added ${state.photos.slice(0, total).filter(Boolean).length} of ${total}`;
+      q('.sh-ring').innerHTML = UP;
+      el.querySelectorAll('.sh-card span').forEach(n => { n.textContent = total > 1 ? `Photo ${idx+1}` : 'Your photo'; });
+      q('.go').textContent = p ? 'Shoot for me' : (total > 1 ? `Add Photo ${idx+1}` : 'Add your photo');
+      q('.alt').style.display = p ? '' : 'none';
+      q('.sh-name').textContent = p ? p.name : 'JPG, PNG, HEIC, WEBP & more';
+      if (p) el.querySelectorAll('canvas').forEach(c => {
+        const k = Math.max(c.width / p.img.width, c.height / p.img.height), w = p.img.width * k, h = p.img.height * k;
+        c.getContext('2d').drawImage(p.img, (c.width - w)/2, (c.height - h)/2, w, h);
+      });
+      requestAnimationFrame(() => {
+        fit(); rest(); setTimeout(reveal, 420); // after the page slide-in has finished
+        if (p) demo(); else say('Tap the card below 👇');
+      });
+    }
+    async function shoot(sx, sy, tx, good) {
+      const idx = SH.slot, photos = state.photos, list = held(), g = geo(), b = q('.sh-ball');
+      SH.busy = true; stopDemo(); dots(0,0,0,false); g.el.classList.add('flying');
+      if (good) tx = g.cx;
+      say('Shooting…');
+      await tween(750, u => { const p = arc(sx, sy, tx, u); b.style.zIndex = good && p.falling ? 3 : 6; place(b, p.x, p.y, 1 - .45*u, u * (tx < sx ? -18 : 18) * (1-u) * 3); });
+      if (!good) {
+        SH.miss++; await tween(450, u => place(b, tx + (g.x - tx)*u, g.rim + (g.y - g.rim)*u*u - Math.sin(u*Math.PI)*55, .55 + .45*u, u*360));
+        SH.busy = false; rest(); say(SH.miss > 1 ? 'Aim assist: just let go!' : 'So close! Try again'); return;
+      }
+      g.el.classList.add('swish', 'done'); g.el.classList.remove('aim'); if (navigator.vibrate) navigator.vibrate([30,40,60]);
+      say('Nice shot! 🎉');
+      await tween(350, u => { place(b, g.cx, g.rim + 45*u, .55 - .15*u); b.style.opacity = 1 - u; });
+      await tween(800, u => { q('.sh-ring').textContent = Math.round(u*100) + '%'; });
+      q('.sh-ring').textContent = '✓';
+      await tween(400, () => {});
+      const p = list[idx]; delete list[idx]; SH.busy = false;
+      if (p) { photos[idx] = { img: p.img, zoom: 1, x: 0, y: 0, rotation: 0 }; trackAarohaEvent('photo_uploaded', 'photo:' + idx, { photo_index: idx }); }
+      renderCurrentRoute(); scrollToTopInstant();
+    }
+    function shotSetup() {
+      SH.ready = true;
+      const b = q('.sh-ball'), pick = () => document.getElementById('stepFileInput').click();
+      let d = null;
+      const auto = () => { if (SH.busy) return; if (!held()[SH.slot]) return pick(); const g = geo(); rest(); shoot(g.x, g.y, g.cx, true); };
+      q('.go').addEventListener('click', auto);
+      q('.alt').addEventListener('click', () => { if (!SH.busy) pick(); });
+      b.addEventListener('click', e => { if (!held()[SH.slot]) pick(); else if (e.detail === 0) auto(); });
+      b.addEventListener('pointerdown', e => {
+        if (SH.busy || !held()[SH.slot]) return;
+        e.preventDefault(); b.setPointerCapture(e.pointerId); stopDemo(); rest();
+        d = { px: e.clientX, py: e.clientY, dx: 0, dy: 0 }; say('Now pull down ⬇');
+      });
+      b.addEventListener('pointermove', e => {
+        if (!d) return; const g = geo(); d.dx = (e.clientX - d.px) / SH.s; d.dy = (e.clientY - d.py) / SH.s;
+        const pulling = d.dy >= 0;
+        d.x = g.x + d.dx * (pulling ? .6 : 1); d.y = g.y + Math.min(d.dy, 90);
+        d.tx = Math.max(30, Math.min(g.W - 30, pulling ? g.x - d.dx * 2.2 : d.x));
+        d.on = pulling ? d.dy > 30 && (Math.abs(d.tx - g.cx) < 45 || SH.miss > 1) : Math.abs(d.x - g.cx) < 85 && d.y < g.rim + 120;
+        place(b, d.x, d.y); dots(d.x, d.y, d.tx, d.dy > 12);
+        g.el.classList.toggle('aim', d.on); say(d.on ? 'Release to shoot! 🔥' : pulling ? 'Aim at the hoop' : 'Drop it on the hoop');
+      });
+      const end = e => {
+        if (!d) return; const s = d; d = null;
+        if (e.type === 'pointerup' && (s.dy > 30 || (s.dy < -30 && s.on))) shoot(s.x, s.y, s.tx, s.on);
+        else { rest(); demo(); }
+      };
+      b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+      window.addEventListener('resize', () => { // ignore the small jumps from a collapsing address bar
+        if (SH.busy || d || !document.body.classList.contains('sh-on') || (window.innerWidth === SH.vw && Math.abs(window.innerHeight - SH.vh) < 100)) return;
+        fit(); rest(); if (held()[SH.slot]) demo(); setTimeout(reveal, 150);
       });
     }
 
