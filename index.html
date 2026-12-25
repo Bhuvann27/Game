@@ -393,6 +393,22 @@ button:not(.sh-card){-webkit-tap-highlight-color:transparent}button:not(.sh-card
 .track-flip-face{background:rgba(255,255,255,.9)!important}
 .track-flip-face.track-card-front{overflow-y:auto}
 #trackOrderResult{height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+/* glass notification */
+#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+#toastBox{align-items:center;border:1px solid #fff!important;border-radius:99px!important;padding:12px 16px!important;color:#1D1D1F!important;background:linear-gradient(160deg,#ffffffe0,#ffffff99 55%,#ffffffcc)!important;-webkit-backdrop-filter:blur(18px) saturate(200%);backdrop-filter:blur(18px) saturate(200%);box-shadow:inset 0 1px 1px #fff,inset 0 -6px 12px #ffffff80,0 0 0 .5px #0a163325,0 14px 30px -12px #0a163366!important;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+/* zoom lens: one strand that stretches */
+.lg-lens i{width:2px;height:18px;margin:-9px 0 0 -1px;background:#1D1D1Fcc;border-radius:2px;transition:height .25s cubic-bezier(.3,1.8,.5,1),margin .25s cubic-bezier(.3,1.8,.5,1)}
+.lg-lens i:before,.lg-lens i:after{content:'';position:absolute;top:50%;margin-top:-6px;width:2px;height:12px;border-radius:2px;background:#1D1D1F77;transition:opacity .18s}
+.lg-lens i:before{left:-6px}.lg-lens i:after{left:6px}
+.lg-lens.down i{height:32px;margin-top:-16px;opacity:1;scale:1}.lg-lens.down i:before,.lg-lens.down i:after{opacity:0}
+/* copies stepper */
+.lg-step{background:linear-gradient(160deg,#ffffffb0,#ffffff26 50%,#ffffff80)!important}
+.lg-step>span{animation:none!important;background:radial-gradient(circle at 35% 25%,#fff,#ffffff55 60%,#ffffffaa)!important}
+/* track order: compact glass */
+#trackOrderModal>div{max-width:350px}
+.track-flip-stage,.track-flip-card{height:min(430px,calc(100dvh - 190px))}
+.track-flip-face{background:linear-gradient(160deg,#ffffffc4,#ffffff80 55%,#ffffffa8)!important;-webkit-backdrop-filter:blur(22px) saturate(200%)!important;backdrop-filter:blur(22px) saturate(200%)!important}
+#trackOrderResult{padding-bottom:26px;-webkit-mask-image:linear-gradient(#000 87%,transparent);mask-image:linear-gradient(#000 87%,transparent)}
   </style>
 </head>
 <body>
@@ -4030,12 +4046,12 @@ button:not(.sh-card){-webkit-tap-highlight-color:transparent}button:not(.sh-card
   });
   if(r&&l){
     var w=document.createElement('div'),L=document.createElement('div'),x=null,v=0,raf=0;
-    w.className='lg-wrap';r.parentNode.insertBefore(w,r);w.appendChild(r);L.className='lg-lens';L.innerHTML='<i></i><b></b>';w.appendChild(L);
+    w.className='lg-wrap';r.parentNode.insertBefore(w,r);w.appendChild(r);L.className='lg-lens';L.innerHTML='<i></i>';w.appendChild(L);
     var draw=function(){
       var g=22+(r.value-r.min)/(r.max-r.min)*(r.clientWidth-44);if(x===null)x=g;
-      v=(v+(g-x)*.16)*.68;x+=v;var k=Math.min(36,Math.abs(v)*5),d=v<0?-1:1;
+      v=(v+(g-x)*.16)*.68;x+=v;var k=Math.min(26,Math.abs(v)*4);
       L.style.width=44+k+'px';L.style.transform='translateX('+(x-22-k/2)+'px)';
-      L.firstChild.style.translate=(-d*k/2)+'px';L.lastChild.style.translate=(d*k/2)+'px';L.classList.toggle('moving',k>5);
+      L.classList.toggle('moving',k>5);
       raf=(Math.abs(g-x)>.3||Math.abs(v)>.3)?requestAnimationFrame(draw):0};
     var kick=function(){if(!raf)raf=requestAnimationFrame(draw)};
     r.addEventListener('input',kick);new MutationObserver(kick).observe(l,{childList:true,characterData:true,subtree:true});
@@ -4049,6 +4065,29 @@ button:not(.sh-card){-webkit-tap-highlight-color:transparent}button:not(.sh-card
     var done=box.querySelectorAll('span[class*="bg-[#0071E3]"][class*="w-6"]');if(!done.length)return;
     var row=done[done.length-1].parentElement.parentElement,a=row.getBoundingClientRect(),b=box.getBoundingClientRect();
     box.scrollTo({top:box.scrollTop+a.top-b.top-(b.height-a.height)/2,behavior:'smooth'})},950)}).observe(box,{childList:true});
+  // Copies stepper: + swells to the right, - shrinks to the left, then both settle in the middle
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-inc-cart],[data-dec-cart]');if(!b)return;
+    var up=b.hasAttribute('data-inc-cart'),a=up?'data-inc-cart':'data-dec-cart',sel='['+a+'="'+b.getAttribute(a)+'"]';
+    var old=(up?b.previousElementSibling:b.nextElementSibling).textContent;
+    setTimeout(function(){var nb=document.querySelector(sel);if(!nb)return;var n=up?nb.previousElementSibling:nb.nextElementSibling;
+      if(!n.animate||n.textContent===old)return;var dx=up?1:-1;
+      n.animate([{translate:'0px',scale:1},{translate:dx*16+'px',scale:up?1.4:.68,offset:.4},{translate:-dx*3+'px',scale:up?.94:1.08,offset:.72},{translate:'0px',scale:1}],{duration:560,easing:'ease-out'});
+      n.parentElement.animate([{transform:'none'},{transform:'translateX('+dx*5+'px) scale(1.05,.95)',offset:.4},{transform:'none'}],{duration:480,easing:'ease-out'});
+    },0);
+  },true);
+  // Notification: swipe left, right or down to dismiss
+  var toast=document.getElementById('toast'),tb=document.getElementById('toastBox'),sw=null;
+  if(tb){
+    tb.addEventListener('pointerdown',function(e){sw={x:e.clientX,y:e.clientY};tb.setPointerCapture(e.pointerId);tb.style.transition='none'});
+    tb.addEventListener('pointermove',function(e){if(!sw)return;sw.dx=e.clientX-sw.x;sw.dy=Math.max(0,e.clientY-sw.y);tb.style.translate=sw.dx+'px '+sw.dy+'px';tb.style.opacity=1-Math.min(.8,(Math.abs(sw.dx)+sw.dy)/220)});
+    var end=function(){if(!sw)return;var dx=sw.dx||0,dy=sw.dy||0;sw=null;tb.style.transition='translate .25s ease-out,opacity .25s';
+      var gone=Math.abs(dx)>60||dy>36;
+      if(!gone){tb.style.translate='0px';tb.style.opacity=1;return}
+      tb.style.translate=(Math.abs(dx)>60?(dx>0?420:-420)+'px 0px':'0px 140px');tb.style.opacity=0;
+      setTimeout(function(){toast.classList.add('hidden');tb.style.transition='';tb.style.translate='';tb.style.opacity=''},260)};
+    tb.addEventListener('pointerup',end);tb.addEventListener('pointercancel',end);
+  }
   var n=document.getElementById('alwaysVisibleStepper'),last;
   if(n)new MutationObserver(function(){var t=document.getElementById('stepperGlassThumb');if(!t||t.style.cssText===last)return;last=t.style.cssText;t.classList.remove('lg-jelly');void t.offsetWidth;t.classList.add('lg-jelly')}).observe(n,{subtree:true,attributes:true,attributeFilter:['style']});
 })();
